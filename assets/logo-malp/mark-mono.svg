@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>MALP</title>
+  <!-- Single colour (currentColor) for high contrast. The gap between the upload trace and the download area is a real cut-out (mask). -->
+  <defs>
+    <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
+      <rect width="256" height="256" fill="#fff"/>
+      <path d="M46 186 L78 154 L94 170 L130 134 L144 148 L178 114" fill="none" stroke="#000" stroke-width="26" stroke-linejoin="round" stroke-linecap="round"/>
+    </mask>
+  </defs>
+  <g fill="currentColor">
+    <path mask="url(#gap)" d="M42 212 L78 176 L94 192 L130 156 L144 170 L180 134 L180 168 Z" fill="currentColor" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M46 186 L78 154 L94 170 L130 134 L144 148 L178 114" fill="none" stroke="currentColor" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+    <g transform="rotate(-45 191.5 82.5)">
+      <rect x="189.5" y="78.5" width="36" height="8" rx="4" fill="currentColor"/>
+      <rect x="189.5" y="73.5" width="9" height="18" rx="2.5" fill="currentColor"/>
+    </g>
+    <path d="M163 74 H183 L200 91 V111 A13 13 0 0 1 187 124 H163 A13 13 0 0 1 150 111 V87 A13 13 0 0 1 163 74 Z" fill="currentColor"/>
+    </g>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>MALP</title>
+  <!-- Readings: a traffic graph climbing the diagonal. Blue area = download, orange trace = upload, lifted off the area by an even gap of tile; the trace runs into a large light probe body whose chamfered corner carries a slate collar and a short plain muted mast. Bottom-right stays clear. -->
+  <defs>
+    <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
+      <rect width="256" height="256" fill="#fff"/>
+      <path d="M46 186 L78 154 L94 170 L130 134 L144 148 L178 114" fill="none" stroke="#000" stroke-width="26" stroke-linejoin="round" stroke-linecap="round"/>
+    </mask>
+  </defs>
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#1E2227"/>
+  <rect x="17" y="17" width="222" height="222" rx="51" fill="none" stroke="#2B3037" stroke-width="2"/>
+  <g fill="#A3A9AF"><circle cx="62" cy="56" r="2.6" fill-opacity=".75"/><circle cx="118" cy="40" r="1.6" fill-opacity=".45"/><circle cx="38" cy="118" r="1.4" fill-opacity=".35"/><circle cx="206" cy="200" r="2" fill-opacity=".55"/><circle cx="146" cy="220" r="1.4" fill-opacity=".35"/></g>
+  <path mask="url(#gap)" d="M42 212 L78 176 L94 192 L130 156 L144 170 L180 134 L180 168 Z" fill="#338CED" stroke="#338CED" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M46 186 L78 154 L94 170 L130 134 L144 148 L178 114" fill="none" stroke="#E76624" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+  <g transform="rotate(-45 191.5 82.5)">
+    <rect x="189.5" y="78.5" width="36" height="8" rx="4" fill="#A3A9AF"/>
+    <rect x="189.5" y="73.5" width="9" height="18" rx="2.5" fill="#6B737C"/>
+  </g>
+  <path d="M163 74 H183 L200 91 V111 A13 13 0 0 1 187 124 H163 A13 13 0 0 1 150 111 V87 A13 13 0 0 1 163 74 Z" fill="#F2F4F6"/>
+</svg>

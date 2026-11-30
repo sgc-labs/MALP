@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>MALP</title>
+  <!-- 48 px: mark.svg with trace 16, area edge 8, gap mask 30, mast 11 (no tip ball), collar 21 x 8, two stars. -->
+  <defs>
+    <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
+      <rect width="256" height="256" fill="#fff"/>
+      <path d="M46 186 L78 154 L94 170 L130 134 L144 148 L178 114" fill="none" stroke="#000" stroke-width="30" stroke-linejoin="round" stroke-linecap="round"/>
+    </mask>
+  </defs>
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#1E2227"/>
+  <rect x="17" y="17" width="222" height="222" rx="51" fill="none" stroke="#2B3037" stroke-width="2"/>
+  <g fill="#A3A9AF"><circle cx="62" cy="58" r="4" fill-opacity=".7"/><circle cx="204" cy="204" r="3.4" fill-opacity=".5"/></g>
+  <path mask="url(#gap)" d="M42 212 L78 176 L94 192 L130 156 L144 170 L180 134 L180 168 Z" fill="#338CED" stroke="#338CED" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M46 186 L78 154 L94 170 L130 134 L144 148 L178 114" fill="none" stroke="#E76624" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/>
+  <g transform="rotate(-45 191.5 82.5)">
+    <rect x="189.5" y="77" width="34" height="11" rx="5.5" fill="#A3A9AF"/>
+    <rect x="189.5" y="72" width="10" height="21" rx="2.5" fill="#6B737C"/>
+  </g>
+  <path d="M163 74 H183 L200 91 V111 A13 13 0 0 1 187 124 H163 A13 13 0 0 1 150 111 V87 A13 13 0 0 1 163 74 Z" fill="#F2F4F6"/>
+</svg>

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Midway contributors
+# Copyright (C) 2026 SGC Labs contributors
 # Shared helpers for build-maps.ps1 (dot-sourced). A drawing is a char[][] grid; see build-maps.ps1 for the letters.
 function New-Canvas([int]$n, [char]$c = '.') { $g = New-Object 'char[][]' $n; for ($y = 0; $y -lt $n; $y++) { $g[$y] = ([string]$c * $n).ToCharArray() }; , $g }
 function Copy-Grid($g) { $n = $g.Count; $o = New-Object 'char[][]' $n; for ($y = 0; $y -lt $n; $y++) { $o[$y] = [char[]]$g[$y].Clone() }; , $o }

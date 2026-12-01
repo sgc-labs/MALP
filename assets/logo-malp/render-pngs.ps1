@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Midway contributors
+# Copyright (C) 2026 SGC Labs contributors
 # Renders each .ico entry PNG into png\ at its exact pixel size with headless Edge (device scale 1, transparent page), then crops.
 # 16-24 come from the tiled mark-N-tile.svg (never the no-tile tray marks), 32 from mark-32.svg, 48 from mark-48.svg,
 # and 40, 64, 128 and 256 from mark.svg.

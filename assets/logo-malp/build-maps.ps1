@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Midway contributors
+# Copyright (C) 2026 SGC Labs contributors
 # Writes every hand-hinted pixel map in src\ and turns each into a crisp SVG (pixelmap-to-svg.ps1).
 #   tray dark   O upload trace, B download area, W probe body (#F2F4F6), S antenna mast (#A3A9AF)      -> mark-N.svg
 #   tray light  same pixels, W -> D (#2B3037), S -> L (#6B737C)                                     -> mark-N-light.svg

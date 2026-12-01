@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Midway contributors
+# Copyright (C) 2026 SGC Labs contributors
 # Turns a character pixel map into a crisp SVG: one <rect> per horizontal run, every edge on a whole pixel.
 param([string]$MapFile, [string]$OutFile, [string]$Comment = '')
 $pal = @{ 'B'='#338CED'; 'O'='#E76624'; 'W'='#F2F4F6'; 'D'='#2B3037'; 'K'='#1E2227'; 'S'='#A3A9AF'; 'L'='#6B737C'; 'M'='#C3C8CD'; '#'='currentColor' }

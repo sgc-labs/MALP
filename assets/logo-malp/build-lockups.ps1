@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Midway contributors
+# Copyright (C) 2026 SGC Labs contributors
 # Builds the lockups from mark.svg: outlined wordmark and tagline (lockup*.svg, for distribution) and a live-text source
 # (lockup*-text.svg). The tile's left edge is Midway's (48.38 in 640 x 200, translate 35.38), so stacked lockups share a left
 # edge; the wider tagline sets the right margin (30.6, at least 24).

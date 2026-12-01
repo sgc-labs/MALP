@@ -21,14 +21,15 @@ Colours: blue `#338CED`, orange `#E76624`, tile `#1E2227`, rim `#2B3037`, light 
 - `mark-16.svg`, `mark-20.svg`, `mark-24.svg`: the tray marks for a dark taskbar (no tile). `mark-N-light.svg`: the tray marks for a light taskbar. `mark-N-tile.svg`: the 16, 20 and 24 .ico entries. The 16 tile is full bleed with only its corner pixels cut, while 20 and 24 keep a 1 px margin with rounded corners, as Midway's.
 - `mark-mono.svg`, `mark-mono-16.svg`, `mark-mono-20.svg`, `mark-mono-24.svg`: single colour (`currentColor`). The gap in `mark-mono.svg` is a real cut-out (a mask), not tile colour.
 - `lockup.svg`, `lockup-light.svg`: 640 x 200, mark, the wordmark "MALP" (Segoe UI Semibold 96, as Midway's) and the tagline underneath (Segoe UI 21), both outlined. The tile's left edge is Midway's (48.38, translate 35.38), so the family's lockups share a left edge when stacked; the wider tagline sets the right margin (30.6). `lockup-text.svg`, `lockup-light-text.svg` are the same with live text.
+- `lockup-animated.svg`, `lockup-light-animated.svg`: the lockups with MALP's motion in CSS, for a README (`build-animated.ps1`, run after `build-lockups.ps1`). When the image loads, the orange trace draws itself up to the probe, the blue area fades in behind it and the probe appears; then the antenna sends out two grey arcs and one blue echo comes back, shrinking towards its tip. The arcs and echo go out again every 12 s, and the stars drift and twinkle as Midway's do. With reduced motion asked for, or in a renderer that reads the CSS but runs no animation, they are the still lockups.
 - `png\icon-16.png` to `png\icon-256.png`: transparent, exact sizes. `MALP.ico` has 16, 20, 24, 32, 40, 48, 64 and 256 (all eight checked with `LoadImage`, and below 256 with `[System.Drawing.Icon]::new(path, s, s)`).
-- `preview.html` / `preview.png`: everything on light and dark, plus the pair: Midway beside MALP at 64, 32, 24 and 16, both tray marks in a mock taskbar, and both lockups stacked. The pair sections load Midway's files from `..\diag\`.
+- `preview.html` / `preview.png`: everything on light and dark, plus the pair: Midway beside MALP at 64, 32, 24 and 16, both tray marks in a mock taskbar, and both lockups stacked. The pair sections load Midway's files from `..\logo\`.
 
 ## Rebuild order
 
 1. `build-vectors.ps1` writes `mark.svg`, `mark-48.svg` and `mark-mono.svg` from one geometry.
 2. `build-maps.ps1` writes `src\map-*.txt` and every pixel SVG: 16, 20 and 24 (tray, light, mono and tile), and 32. It uses `gen-lib.ps1` and `pixelmap-to-svg.ps1`, and prints the health-dot check.
-3. `build-lockups.ps1` writes the four lockups from `mark.svg`.
+3. `build-lockups.ps1` writes the four lockups from `mark.svg`; then `build-animated.ps1` writes the two animated ones from them.
 4. `render-pngs.ps1` writes `png\icon-*.png` with headless Edge.
 5. `powershell -NoProfile -ExecutionPolicy Bypass -File <repo>\tools\Make-Icon.ps1 -Png <this folder>\png -Out <this folder>\MALP.ico`
 6. `shot.ps1 preview.html preview.png 1272 3110` re-renders the preview. Give it absolute paths.

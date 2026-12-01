@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Midway contributors
 # Screenshots an HTML page with headless Edge (device scale 1). Usage: shot.ps1 page.html out.png W H [transparent]
 param([string]$Page, [string]$Out, [int]$W = 1200, [int]$H = 900, [switch]$Transparent)
 $prof = Join-Path $PSScriptRoot '.edge'

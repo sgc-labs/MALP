@@ -1,4 +1,6 @@
-﻿using System.Text;
+﻿// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Midway contributors
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;

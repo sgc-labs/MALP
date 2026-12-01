@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Midway contributors
 # Writes the vector marks from one geometry: mark.svg (256 app icon), mark-48.svg (heavier strokes for 48 px)
 # and mark-mono.svg (currentColor).
 #

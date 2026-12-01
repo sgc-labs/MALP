@@ -73,7 +73,7 @@ foreach ($v in @(@('lockup', '#F2F4F6', '#A3A9AF', 'dark', 'g'), @('lockup-light
         "  <!-- wordmark 'MALP' as outlines (Segoe UI Semibold 96 px, letter-spacing -1.5); live-text source: $($v[0])-text.svg -->`n  <path fill=`"$($v[1])`" d=`"$wordD`"/>`n" +
         "  <!-- tagline as outlines (Segoe UI 21 px), $($v[2]) -->`n  <path fill=`"$($v[2])`" d=`"$tagD`"/>`n</svg>`n"
     $live = $head + "  <!-- live-text source; ship $($v[0]).svg (outlined) -->`n" +
-        "  <text x=`"$(F $wx)`" y=`"$wordBase`" font-family=`"Segoe UI Variable Display, Segoe UI Semibold, Segoe UI, sans-serif`" font-weight=`"600`" font-size=`"96`" letter-spacing=`"-1.5`" fill=`"$($v[1])`">MALP</text>`n" +
+        "  <text x=`"$(F $wx)`" y=`"$wordBase`" font-family=`"Segoe UI Semibold, Segoe UI, sans-serif`" font-weight=`"600`" font-size=`"96`" letter-spacing=`"-1.5`" fill=`"$($v[1])`">MALP</text>`n" +
         "  <text x=`"$(F $tx)`" y=`"$tagBase`" font-family=`"Segoe UI, sans-serif`" font-size=`"21`" fill=`"$($v[2])`">$tag</text>`n</svg>`n"
     Set-Content (Join-Path $Dir "$($v[0]).svg") $outlined -NoNewline
     Set-Content (Join-Path $Dir "$($v[0])-text.svg") $live -NoNewline

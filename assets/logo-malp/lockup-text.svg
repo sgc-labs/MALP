@@ -21,6 +21,6 @@
   <path d="M163 74 H183 L200 91 V111 A13 13 0 0 1 187 124 H163 A13 13 0 0 1 150 111 V87 A13 13 0 0 1 163 74 Z" fill="#F2F4F6"/>
 </g>
   <!-- live-text source; ship lockup.svg (outlined) -->
-  <text x="256.08" y="112" font-family="Segoe UI Variable Display, Segoe UI Semibold, Segoe UI, sans-serif" font-weight="600" font-size="96" letter-spacing="-1.5" fill="#F2F4F6">MALP</text>
+  <text x="256.08" y="112" font-family="Segoe UI Semibold, Segoe UI, sans-serif" font-weight="600" font-size="96" letter-spacing="-1.5" fill="#F2F4F6">MALP</text>
   <text x="262.45" y="148" font-family="Segoe UI, sans-serif" font-size="21" fill="#A3A9AF">Monitor for Activity, Latency and Ping</text>
 </svg>

@@ -1,14 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\Sgc.Core\Sgc.Core.csproj" />
+    <ProjectReference Include="$(SgcRoot)src\Sgc.Core\Sgc.Core.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
     <!-- asInvoker, Windows 10 and 11, and per-monitor DPI awareness (#195): the SDK's default manifest declares none, so a window moved to a screen at another scaling is stretched -->
-    <ApplicationManifest>..\app.manifest</ApplicationManifest>
+    <ApplicationManifest>$(SgcRoot)src\app.manifest</ApplicationManifest>
   </PropertyGroup>
 
 </Project>

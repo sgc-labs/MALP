@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Sgc.TestSupport\Sgc.TestSupport.csproj" />
+    <ProjectReference Include="$(SgcRoot)tests\Sgc.TestSupport\Sgc.TestSupport.csproj" />
     <!-- not used by the code: built first, so the program's own output is checked -->
     <ProjectReference Include="..\..\src\MALP.App\MALP.App.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>

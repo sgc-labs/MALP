@@ -53,13 +53,13 @@ figcaption{font-size:10px}
  <div class="tile dark" id="dm"></div>
 </div>
 
-<h2>Lockups (outlined wordmark and tagline, tile on Midway's left edge)</h2>
+<h2>Lockups (outlined wordmark and tagline, tile on Chappa'ai's left edge)</h2>
 <div class="pair">
  <div class="tile light"><img src="lockup-light.svg" width="560" style="outline:1px dashed #bbb"></div>
  <div class="tile dark"><img src="lockup.svg" width="560" style="outline:1px dashed #444"></div>
 </div>
 
-<h2>The pair: Midway (left of each pair) and MALP at 64 / 32 / 24 / 16 (.ico entries), then the tray marks in a mock taskbar at 1x and 4x</h2>
+<h2>The pair: Chappa'ai (left of each pair) and MALP at 64 / 32 / 24 / 16 (.ico entries), then the tray marks in a mock taskbar at 1x and 4x</h2>
 <div class="pair">
  <div class="tile light col" id="lp"></div>
  <div class="tile dark col" id="dp"></div>
@@ -115,7 +115,7 @@ function fig(el,cap){const f=document.createElement('figure');f.appendChild(el);
     const row=document.createElement('div');row.style.cssText='display:flex;gap:16px;align-items:flex-end';t.appendChild(row);
     for (const n of [64,32,24,16]) {
       const g=document.createElement('div');g.className='grp';
-      for (const [app,dir] of [['Midway','../logo-chappaai/'],['MALP','']]) {
+      for (const [app,dir] of [['Chappa\'ai','../logo-chappaai/'],['MALP','']]) {
         const i=new Image();i.src=`${dir}png/icon-${n}.png`;i.width=n;i.height=n;g.appendChild(fig(i,`${app} ${n}`));
       }
       row.appendChild(g);
@@ -132,7 +132,7 @@ function fig(el,cap){const f=document.createElement('figure');f.appendChild(el);
     for (const [src,st] of [[`../logo-chappaai/mark-16${suf}.svg`,null],[`mark-16${suf}.svg`,null],[`../logo-chappaai/mark-16${suf}.svg`,'warn'],[`mark-16${suf}.svg`,'problem']]) {
       const s=document.createElement('div');s.style.cssText='width:84px;display:flex;justify-content:center';s.appendChild(await tray(src,16,st,4));big.appendChild(s);
     }
-    big.insertAdjacentHTML('beforeend','<div class="name" style="margin-left:8px">16 px tray marks at 4x: Midway, MALP, Midway warn, MALP problem</div>');
+    big.insertAdjacentHTML('beforeend','<div class="name" style="margin-left:8px">16 px tray marks at 4x: Chappa\'ai, MALP, Chappa\'ai warn, MALP problem</div>');
   }
   document.title='ready';
 })();

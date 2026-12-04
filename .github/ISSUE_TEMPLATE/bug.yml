@@ -1,0 +1,23 @@
+name: Something is wrong
+description: A problem you met using MALP
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please do not put anything private here. For a security problem use the Security tab instead (see SECURITY.md)."
+  - type: input
+    id: version
+    attributes:
+      label: Version
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: For example Windows 11 24H2.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true

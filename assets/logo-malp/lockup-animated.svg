@@ -36,7 +36,7 @@
 @media (prefers-reduced-motion:reduce){.s,.intro,.ping,.echo{animation:none}.x{display:none}.sky{clip-path:none}.intro-trace{stroke-dasharray:none;mask:none}}
 </style>
   <title>MALP</title>
-  <!-- MALP lockup, for dark backgrounds, with its motion (build-animated.ps1); still when reduced motion is asked for. Tile left edge 48.38 as Midway's, right margin 30.59; text block from y 44.78 to 152.94. -->
+  <!-- MALP lockup, for dark backgrounds, with its motion (build-animated.ps1); still when reduced motion is asked for. Tile left edge 48.38 as Chappa'ai's, right margin 30.59; text block from y 44.78 to 152.94. -->
   <g transform="translate(35.38 -4) scale(0.8125)">
   <!-- Readings: a traffic graph climbing the diagonal. Blue area = download, orange trace = upload, lifted off the area by an even gap of tile; the trace runs into a large light probe body whose chamfered corner carries a slate collar and a short plain muted mast. Bottom-right stays clear. -->
   <defs>

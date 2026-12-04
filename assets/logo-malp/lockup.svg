@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 200" width="640" height="200">
   <title>MALP</title>
-  <!-- MALP lockup, for dark backgrounds. Tile left edge 48.38 as Midway's, right margin 30.59; text block from y 44.78 to 152.94. -->
+  <!-- MALP lockup, for dark backgrounds. Tile left edge 48.38 as Chappa'ai's, right margin 30.59; text block from y 44.78 to 152.94. -->
   <g transform="translate(35.38 -4) scale(0.8125)">
   <!-- Readings: a traffic graph climbing the diagonal. Blue area = download, orange trace = upload, lifted off the area by an even gap of tile; the trace runs into a large light probe body whose chamfered corner carries a slate collar and a short plain muted mast. Bottom-right stays clear. -->
   <defs>

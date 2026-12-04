@@ -3,8 +3,8 @@
 # Writes the vector marks from one geometry: mark.svg (256 app icon), mark-48.svg (heavier strokes for 48 px)
 # and mark-mono.svg (currentColor).
 #
-# Geometry (256 units), on the same tile as Midway (16..240, rx 52, 2 unit #2B3037 rim). The readings climb the family
-# diagonal from bottom-left (42,212) to top-right (about 214,60), and the bottom-right corner stays clear, as Midway's does.
+# Geometry (256 units), on the same tile as Chappa'ai (16..240, rx 52, 2 unit #2B3037 rim). The readings climb the family
+# diagonal from bottom-left (42,212) to top-right (about 214,60), and the bottom-right corner stays clear, as Chappa'ai's does.
 #   trace   the upload line, orange, 12 wide, round joins and caps. Every segment runs at 45 degrees: up 32, down 16, up 36,
 #           down 14, then up into the probe, so the trace is a real zigzag (peak, dip, peak, dip, climb), not a stock arrow.
 #   area    the download area, blue (6 unit round-joined edge): its top is the trace moved 22 down, so the gap is the same
@@ -15,7 +15,7 @@
 #           flush on the chamfer (18 along it, 7 out), and a muted mast (8 wide, round end, no ball) runs 34 out. The body is
 #           the heaviest single shape in the mark, so the graph reads as the probe's reading, not as a stock chart; the plain
 #           mast reads as an antenna, not as a second knob. The collar is the probe's one piece of hardware, slate like
-#           Midway's docking stubs, so it stays quieter than the mast and the body. No port, lens, dish, wheels or face.
+#           Chappa'ai's docking stubs, so it stays quieter than the mast and the body. No port, lens, dish, wheels or face.
 param([string]$Dir = $PSScriptRoot)
 $inv = [Globalization.CultureInfo]::InvariantCulture
 function F([double]$v) { $v.ToString('0.##', $inv) }
@@ -34,7 +34,7 @@ function Hardware([hashtable]$p, [string]$mastC, [string]$collarC) {
     "  </g>`n"
 }
 $tile = "  <rect x=`"16`" y=`"16`" width=`"224`" height=`"224`" rx=`"52`" fill=`"$($C.tile)`"/>`n  <rect x=`"17`" y=`"17`" width=`"222`" height=`"222`" rx=`"51`" fill=`"none`" stroke=`"$($C.rim)`" stroke-width=`"2`"/>`n"
-# stars: few, faint, not mirrored, and not where Midway's are (three top-left, two bottom-right)
+# stars: few, faint, not mirrored, and not where Chappa'ai's are (three top-left, two bottom-right)
 $stars = "  <g fill=`"$($C.muted)`"><circle cx=`"62`" cy=`"56`" r=`"2.6`" fill-opacity=`".75`"/><circle cx=`"118`" cy=`"40`" r=`"1.6`" fill-opacity=`".45`"/><circle cx=`"38`" cy=`"118`" r=`"1.4`" fill-opacity=`".35`"/><circle cx=`"206`" cy=`"200`" r=`"2`" fill-opacity=`".55`"/><circle cx=`"146`" cy=`"220`" r=`"1.4`" fill-opacity=`".35`"/></g>`n"
 function Mask([double]$gap) {
     "  <defs>`n    <mask id=`"gap`" maskUnits=`"userSpaceOnUse`" x=`"0`" y=`"0`" width=`"256`" height=`"256`">`n      <rect width=`"256`" height=`"256`" fill=`"#fff`"/>`n" +

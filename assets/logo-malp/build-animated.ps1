@@ -4,7 +4,7 @@
 # same pictures, with MALP's motion (draft 5, "2 then 1") in CSS, for the README. When the image loads,
 # the orange trace draws itself up to the probe, the blue area fades in behind it, the probe appears
 # and the antenna sends one ping; then every 12 s a ping goes out and a smaller blue echo comes back.
-# The stars drift and twinkle as Midway's do. With reduced motion asked for, it is the still lockup.
+# The stars drift and twinkle as Chappa'ai's do. With reduced motion asked for, it is the still lockup.
 # Reads and writes in its own folder. Run after build-lockups.ps1.
 # A renderer that reads the CSS but runs no animation draws the still lockup: every base rule is the
 # settled picture, and the extra stars show only while their twinkle runs.

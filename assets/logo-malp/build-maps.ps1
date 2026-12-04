@@ -60,7 +60,7 @@ foreach ($n in 16, 20, 24) {
     & $conv (Join-Path $src "map-$n-tile.txt") (Join-Path $Dir "mark-$n-tile.svg") "$n px .ico entry on a #1E2227 tile, so it reads on light and dark surfaces alike."
 }
 
-# ---- 32 px .ico entry: rounded tile (2..30, radius 6.5) with a #2B3037 rim, as Midway's 32 ----
+# ---- 32 px .ico entry: rounded tile (2..30, radius 6.5) with a #2B3037 rim, as Chappa'ai's 32 ----
 $n = 32; $g = New-Canvas $n
 $in = { param($x, $y) $cx = $x + 0.5; $cy = $y + 0.5; $r = 6.5
     $qx = [math]::Max([math]::Max(2 + $r - $cx, $cx - (30 - $r)), 0); $qy = [math]::Max([math]::Max(2 + $r - $cy, $cy - (30 - $r)), 0)

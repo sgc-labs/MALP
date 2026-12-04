@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 SGC Labs contributors
 # Builds the lockups from mark.svg: outlined wordmark and tagline (lockup*.svg, for distribution) and a live-text source
-# (lockup*-text.svg). The tile's left edge is Midway's (48.38 in 640 x 200, translate 35.38), so stacked lockups share a left
+# (lockup*-text.svg). The tile's left edge is Chappa'ai's (48.38 in 640 x 200, translate 35.38), so stacked lockups share a left
 # edge; the wider tagline sets the right margin (30.6, at least 24).
-#   wordmark  'MALP', Segoe UI Semibold 96 px, letter-spacing -1.5 (Midway's settings), baseline y 112
+#   wordmark  'MALP', Segoe UI Semibold 96 px, letter-spacing -1.5 (Chappa'ai's settings), baseline y 112
 #   tagline   'Monitor for Activity, Latency and Ping', Segoe UI 21 px, baseline y 148, left edge on the wordmark's ink
 #             grey with at least 4.5:1 on its background: #A3A9AF on dark (6.9:1 on #202020, 6.7:1 on the tile colour),
-#             #5F666E on light (5.2:1 on #F3F3F3, 5.8:1 on white). The wordmark is #F2F4F6 / #1E2227 as Midway's.
+#             #5F666E on light (5.2:1 on #F3F3F3, 5.8:1 on white). The wordmark is #F2F4F6 / #1E2227 as Chappa'ai's.
 param([string]$Dir = $PSScriptRoot)
 Add-Type -AssemblyName System.Drawing
 $inv = [Globalization.CultureInfo]::InvariantCulture
@@ -49,7 +49,7 @@ $wb = $word.bounds; $tb = $tagO.bounds
 $textW = [math]::Max($wb.Width, $tb.Width)
 $tileW = 182; $gap = 34
 $groupW = $tileW + $gap + $textW
-$left = 48.38   # Midway's tile left edge (its translate 35.38 + 16 x 0.8125), so the family's lockups share a left edge
+$left = 48.38   # Chappa'ai's tile left edge (its translate 35.38 + 16 x 0.8125), so the family's lockups share a left edge
 $inkLeft = $left + $tileW + $gap
 $wordBase = 112; $tagBase = 148
 $wx = $inkLeft - $wb.X; $wy = $wordBase - $word.ascent
@@ -67,7 +67,7 @@ $tileY = 100 - 128 * 0.8125
 foreach ($v in @(@('lockup', '#F2F4F6', '#A3A9AF', 'dark', 'g'), @('lockup-light', '#1E2227', '#5F666E', 'light', 'gl'))) {
     $b = $body -replace 'id="gap"', "id=`"$($v[4])`"" -replace 'url\(#gap\)', "url(#$($v[4]))"   # unique mask id per file
     $head = "<svg xmlns=`"http://www.w3.org/2000/svg`" viewBox=`"0 0 640 200`" width=`"640`" height=`"200`">`n  <title>MALP</title>`n" +
-            "  <!-- MALP lockup, for $($v[3]) backgrounds. Tile left edge $(F $left) as Midway's, right margin $(F (640 - $left - $groupW)); text block from y $(F $top) to $(F $bottom). -->`n" +
+            "  <!-- MALP lockup, for $($v[3]) backgrounds. Tile left edge $(F $left) as Chappa'ai's, right margin $(F (640 - $left - $groupW)); text block from y $(F $top) to $(F $bottom). -->`n" +
             "  <g transform=`"translate($(F $tileX) $(F $tileY)) scale(0.8125)`">$b</g>`n"
     $outlined = $head +
         "  <!-- wordmark 'MALP' as outlines (Segoe UI Semibold 96 px, letter-spacing -1.5); live-text source: $($v[0])-text.svg -->`n  <path fill=`"$($v[1])`" d=`"$wordD`"/>`n" +

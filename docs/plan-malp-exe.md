@@ -27,7 +27,7 @@ Already decided (not reopened here):
 | WPF, .NET 10, H.NotifyIcon.Wpf 2.4.1, Velopack 1.2.161 | `docs/decisions.md` (Dependencies approved), #40 |
 | The family design language (tokens, `BrandTheme`, `BrandControls`, word budgets) | `docs/design/puddle-jumper-design.md` sections 3 to 10 |
 | Build order Puddle Jumper, Midway, MALP; release order library, Puddle Jumper, Midway, MALP | `docs/decisions.md`, `docs/repo-split-plan.md` section 7 |
-| MALP's window is option B of round 2 (three-column row Today, Quality, Allowance); the final layout is being chosen in round 3 (`docs/design/midway-malp/BRIEF.md`, options P-A, P-B, P-C) | #162 |
+| MALP's window is option B of round 2 (three-column row Today, Quality, Allowance); chosen in round 3, 4 Dec 2026: **P-B, the status window** (Puddle Jumper's pattern with the emblem beside the headline, Down and Up with the mirrored graph in a card, Today, Quality and Allowance as three tiles, the footer with Check connection…; `docs/design/midway-malp/`) | #162 |
 
 Planning decisions taken here:
 
@@ -246,7 +246,7 @@ Each S piece is done when its named tests pass in the library and both apps' tes
 
 ### 5.3 Layout-dependent (after the #162 choice)
 
-Nothing here starts until #162 records MALP's layout. Each piece follows the chosen option and `docs/design/puddle-jumper-design.md`. All of them touch `src/MALP.App` and `tests/MALP.App.Tests` only, unless a shared piece (S1 to S9) is still missing.
+The layout is P-B (#162, chosen 4 Dec 2026). Each piece follows it and `docs/design/puddle-jumper-design.md`. All of them touch `src/MALP.App` and `tests/MALP.App.Tests` only, unless a shared piece (S1 to S9) is still missing.
 
 **L1. The main window.** Branch `feat/malp-window-162`.
 - Shows the figures, the mirrored graph (S7), Today, Quality and Allowance (This month when no allowance is set), and the states Starting, Online, allowance amber and Offline; never blank; every value in its automation name; state changes through `LiveRegion`.
@@ -331,7 +331,7 @@ Nothing here starts until #162 records MALP's layout. Each piece follows the cho
 | #139 gateway on tunnels and mobile broadband | open; nothing recorded | 9 (the "not measured" rule), section 9 |
 | #42, #49, #55, #101, #102, #116, #119, #145, #158, #161, #163 | done in the script | ported by 2 to 9, L5, L9 |
 | #123 MALP About | drafts only | L8 |
-| #162 layouts | round 3 in progress | gates L1 to L10 |
+| #162 layouts | P-B chosen 4 Dec 2026 | L1 to L10 build it |
 | #41, #57 | after v1.0 (#61) | not in this plan |
 
 ## 7. Tests

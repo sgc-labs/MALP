@@ -46,24 +46,14 @@ jobs:
         with:
           persist-credentials: false
 
-      # The shared library, lib\sgc-shared, is the private repository sgc-labs/sgc-shared. It is fetched with a deploy key that can only read that one
-      # repository (the secret SGC_SHARED_DEPLOY_KEY), checked against GitHub's own SSH host key written here, never one learnt on the way; the key is
-      # deleted when the step ends. A pull request from a fork gets no secrets, so this step fails there by design.
+      # The shared library, lib\sgc-shared, is the public repository sgc-labs/sgc-shared (public since 5 Dec 2026; until then it was fetched with a
+      # deploy key). The checkout's own credentials are not kept, so it is fetched anonymously, read only. It needs no secret, so a pull request from
+      # Dependabot, which gets none, builds too.
       - name: Fetch the shared library (lib\sgc-shared, read only)
         shell: bash
-        env:
-          SGC_SHARED_DEPLOY_KEY: ${{ secrets.SGC_SHARED_DEPLOY_KEY }}
-          GITHUB_SSH_HOST_KEY: 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl'
         run: |
           set -euo pipefail
-          umask 077
-          key="$HOME/.sgc_shared_key"; hosts="$HOME/.sgc_shared_hosts"
-          printf '%s\n' "$SGC_SHARED_DEPLOY_KEY" > "$key"
-          printf '%s\n' "$GITHUB_SSH_HOST_KEY" > "$hosts"
-          trap 'rm -f "$key" "$hosts"' EXIT
-          git -c url."ssh://github.com/sgc-labs/sgc-shared".insteadOf=https://github.com/sgc-labs/sgc-shared \
-              -c core.sshCommand="ssh -l git -i \"$key\" -o IdentitiesOnly=yes -o UserKnownHostsFile=\"$hosts\" -o StrictHostKeyChecking=yes" \
-              submodule update --init --recursive
+          git submodule update --init --recursive
           git submodule status
 
       - name: The shared files are the library's copies (tools\Sync-Shared.ps1)
@@ -104,3 +94,42 @@ jobs:
           path: TestResults
           if-no-files-found: warn
           retention-days: 14
+
+  # A Dependabot pull request that only moves the test tools (xunit*, Microsoft.NET.Test.Sdk, coverlet*) up a minor or patch version merges itself,
+  # and only once the build above has passed on exactly that commit. Everything else Dependabot proposes waits for a person: the app's libraries,
+  # GitHub Actions, Go modules, any major version, and any update whose maintainers changed. The merge uses this run's own token, which starts no
+  # second build on main.
+  merge-test-tools:
+    needs: build
+    if: github.event_name == 'pull_request' && github.actor == 'dependabot[bot]' && github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Read what Dependabot changed
+        id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      - name: Merge it if it only moves the test tools a minor or patch version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          ECOSYSTEM: ${{ steps.meta.outputs.package-ecosystem }}
+          MAINTAINERS: ${{ steps.meta.outputs.maintainer-changes }}
+          DEPS: ${{ steps.meta.outputs.updated-dependencies-json }}
+        run: |
+          set -euo pipefail
+          if [ "$ECOSYSTEM" != "nuget" ] || [ "$MAINTAINERS" != "false" ]; then
+            echo "Not a NuGet update, or its maintainers changed: left for a person."; exit 0
+          fi
+          if ! jq -e 'length > 0 and all(.[];
+                (.dependencyName | test("^(xunit.*|Microsoft\\.NET\\.Test\\.Sdk|coverlet.*)$"))
+                and (.updateType == "version-update:semver-minor" or .updateType == "version-update:semver-patch")
+                and (.maintainerChanges | not))' <<<"$DEPS" > /dev/null; then
+            echo "It moves more than the test tools, or a major version: left for a person."; exit 0
+          fi
+          gh pr merge "$PR" --squash --match-head-commit "$HEAD"

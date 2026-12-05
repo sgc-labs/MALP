@@ -31,7 +31,7 @@
 !/tests/MALP.App.Tests/
 !/tests/MALP.App.Tests/**
 
-# the .exe (issue #40): the solution and its projects; build output never
+# the .exe (issue sgc-labs/Chappaai#40): the solution and its projects; build output never
 !/MALP.sln
 !/global.json
 !/Directory.Build.props

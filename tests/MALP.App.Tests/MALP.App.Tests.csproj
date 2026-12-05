@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The tests of MALP's own program (issue #208): what it builds and says about itself, and its assets. MALP's window is empty so far. UseWPF only because the test support
+  <!-- The tests of MALP's own program (issue sgc-labs/Chappaai#208): what it builds and says about itself, and its assets. MALP's window is empty so far. UseWPF only because the test support
        is a WPF library. -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>

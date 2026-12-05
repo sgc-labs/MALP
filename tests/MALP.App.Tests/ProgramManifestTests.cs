@@ -3,7 +3,7 @@
 
 namespace MALP.App.Tests;
 
-/// <summary>What MALP's program says about DPI and the level it runs at (issue #195: one shared manifest, per-monitor aware, as the user who starts it).</summary>
+/// <summary>What MALP's program says about DPI and the level it runs at (issue sgc-labs/Chappaai#195: one shared manifest, per-monitor aware, as the user who starts it).</summary>
 public sealed class ProgramManifestTests
 {
     [Fact]

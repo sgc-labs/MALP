@@ -360,7 +360,7 @@ From `tests/Test-Chappaai.ps1` (counts are `Assert` call sites in each section, 
 | Window placement | 4 (`Get-ClampedPosition`) | `WidgetPlacementTests` (S6), `MalpPlacementTests` |
 | Native helpers | 1 of 9 (`ChappaaiDesk.IsLocked`; the TCP counters are the relay's) | `DesktopStateTests` (S4) |
 | High contrast | 11 (including the speed alert's glow) | `MalpWindowTests`, `SpeedAlertTests`, `LiveGraphTests` (S7) |
-| The widget's header and figures (sgc-labs/Chappaai#164) | 5 (speeds up to 10 Gbit/s fit their column) | `MalpWindowTests` (the longest texts) |
+| The widget's header and figures (sgc-labs/Chappaai#164) | 5 (speeds up to 10 Gbps fit their column) | `MalpWindowTests` (the longest texts) |
 | Global hotkey | 2 | `HotkeyTests` (S5), `MalpMenuTests` |
 | Settings: taller or shorter, never wider (issue sgc-labs/Chappaai#90) | 8 (the `SettingsHeight` key, which piece 2 keeps) | `MalpSettingsTests`, `MalpSettingsWindowTests` |
 | The About window pauses while it cannot be seen (issue sgc-labs/Chappaai#121) | 13 | `MalpAboutTests` |

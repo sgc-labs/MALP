@@ -16,7 +16,7 @@ Already decided (not reopened here):
 |---|---|
 | Names: app and exe `MALP`, data folder `%APPDATA%\MALP`, `Local\` names prefixed `MALP.` | sgc-labs/Chappaai#80 (30 Nov) |
 | Per-user install, no service in v1.0; per-app traffic (#13) after v1.0 as an opt-in; taskbar mode (#12) after v1.0 | sgc-labs/Chappaai#61 comments (2 Dec) |
-| Velopack for all three apps with one shared splash; MALP and Puddle Jumper's interface per user | sgc-labs/Chappaai#40 (installers comment) |
+| The family's WiX kit for all three apps: an MSI inside a setup .exe with one shared setup window (replaced Velopack on 8 Dec 2026); whether MALP installs per user or per machine is decided when its installer is built | sgc-labs/sgc-shared#42, sgc-labs/PuddleJumper#109 |
 | Updates: weekly check, background download, ask before restart, can be turned off; daily urgent-release file; nothing about the PC sent | sgc-labs/Chappaai#61 (2 Dec) |
 | Default unit Mbps, each unit named as bits or bytes, with the one line under Units from sgc-labs/Chappaai#348 ("Small b is bits, capital B is bytes. 1 byte is 8 bits."; it replaced the #161 explanation); notifications on by default (internet down or back, allowance 80% and 100%) | sgc-labs/Chappaai#61 (2 Dec) |
 | History kept per minute for 24 h, per day for 400 days, **outages for 3 years**, one switch for all history and logs (sgc-labs/Chappaai#163) | sgc-labs/Chappaai#61 (2 Dec) |
@@ -24,7 +24,7 @@ Already decided (not reopened here):
 | Menu: no submenus, History bold and on double-click, hotkey **Ctrl+Alt+Shift+M**, touch long-press opens the menu | sgc-labs/Chappaai#80 (menus comment), #5 |
 | Theme only (Match Windows, Light, Dark); high contrast followed with system colours; no tints, Frosted or See-through | sgc-labs/Chappaai#162 (round 2), sgc-labs/Chappaai#160 |
 | Look frozen after v0.9.0; one graphics suite for all apps at v1.0 | sgc-labs/Chappaai#268 |
-| WPF, .NET 11, H.NotifyIcon.Wpf 2.4.1, Velopack 1.2.161 | `docs/decisions.md` (Dependencies approved), sgc-labs/Chappaai#40 |
+| WPF, .NET 11, H.NotifyIcon.Wpf 2.4.1, the family's WiX v7 kit for the installer | `docs/decisions.md` (Dependencies approved), sgc-labs/Chappaai#40 |
 | The family design language (tokens, `BrandTheme`, `BrandControls`, word budgets) | `docs/design/puddle-jumper-design.md` sections 3 to 10 |
 | Build order Puddle Jumper, Chappa'ai, MALP; release order library, Puddle Jumper, Chappa'ai, MALP | `docs/decisions.md`, `docs/repo-split-plan.md` section 7 |
 | MALP's window is option B of round 2 (three-column row Today, Quality, Allowance); chosen in round 3, 4 Dec 2026: **P-B, the status window** (Puddle Jumper's pattern with the emblem beside the headline, Down and Up with the mirrored graph in a card, Today, Quality and Allowance as three tiles, the footer with Check connection…; `docs/design/chappaai-malp/`) | sgc-labs/Chappaai#162 |
@@ -144,7 +144,7 @@ Chappa'ai is built before MALP, but its plan builds only some of these in the li
 | S6 | Widget placement in physical pixels, saved position, work-area limit, corner move, edge snapping; `ScreenFollower` reachable or a public placement API | Chappa'ai piece 29 in `Chappaai.App`; library per 0.5 | `Save-WinPos`, `Limit-ToWorkArea` in the script; `ScreenFollower` is `internal` | `ScreenFollowerTests` plus new `WidgetPlacementTests` |
 | S7 | Live graph control: frozen point collections, mirrored or shared scale, eased "nice" maximum, newest-point dot, high-contrast dashed up line | Chappa'ai piece 27 [library] (`Sgc.Shell/LiveGraph.cs`) | `ChappaaiDraw`, `Set-Series`, `Redraw` in the script | new `LiveGraphTests` (pixels in light, dark, high contrast) |
 | S8 | App folder by name: `ErrorLog.DefaultAppDir` names Chappa'ai; `HistoryStore.Import`'s error says "Chappa'ai"; `PrivacySwitch`'s own-files pattern is one fixed list | MALP builds it: the Chappa'ai plan has no piece for it (its piece 4 is the elevated vocabulary) | as stated | `ErrorLogTests`, `PrivacySwitchTests`, `ChappaaiPrivacyTests` stay green; new cases for a second app's folder and list |
-| S9 | Velopack per-user packaging template, family splash, update check with the verified-update rule of sgc-labs/Chappaai#40, quit-for-uninstall signal | MALP builds it: Chappa'ai's piece 23 packs per machine with `PjPack` and has no per-user template | Puddle Jumper's per-machine packaging; spike branch `worktree-wf_8fac094c-acd-4` | the packaging tests of the template |
+| S9 | (Replaced 8 Dec 2026 by the family's WiX kit, sgc-labs/sgc-shared#42; rewritten when the kit exists.) Velopack per-user packaging template, family splash, update check with the verified-update rule of sgc-labs/Chappaai#40, quit-for-uninstall signal | MALP builds it: Chappa'ai's piece 23 packs per machine with `PjPack` and has no per-user template | Puddle Jumper's per-machine packaging; spike branch `worktree-wf_8fac094c-acd-4` | the packaging tests of the template |
 
 Each S piece is done when its named tests pass in the library and both apps' tests are still green.
 

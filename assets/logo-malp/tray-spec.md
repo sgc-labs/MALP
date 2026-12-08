@@ -417,10 +417,10 @@ $g.DrawLine($pen, (U 13), (U 3), (U 15.7), (U 0.3)); $pen.Dispose()       # ante
 
 ## Loading the app icon (`MALP.ico`)
 
-`MALP.ico` holds 16, 20, 24, 32, 40, 48, 64 and 256 (built by `tools\Make-Icon.ps1`: 256 is a PNG entry with width and height bytes of 0, as the format requires; the rest are 32-bit bitmaps with a mask). Do not rely on `[System.Drawing.Icon]::new($path, 256, 256)`: its best-fit code reads that 0 as 0 and returns a smaller frame. Windows PowerShell 5.1 also cannot `ToBitmap()` entries of 64 px and up.
+`MALP.ico` holds 16, 20, 24, 32, 40, 48, 64, 128 and 256 (built by `tools\Make-Icon.ps1`: 256 is a PNG entry with width and height bytes of 0, as the format requires; the rest are 32-bit bitmaps with a mask). Do not rely on `[System.Drawing.Icon]::new($path, 256, 256)`: its best-fit code reads that 0 as 0 and returns a smaller frame. Windows PowerShell 5.1 also cannot `ToBitmap()` entries of 64 px and up.
 
 - Window and form icons (`$form.Icon`), and any size below 256: `[System.Drawing.Icon]::new($icoPath, $w, $h)` is fine (checked for 16, 20, 24, 32, 40, 48 and 64).
-- An exact large size, including 256, as an `HICON` (checked: `LoadImage` returns 16, 20, 24, 32, 40, 48, 64 and 256 exactly):
+- An exact large size, including 256, as an `HICON` (checked: `LoadImage` returns 16, 20, 24, 32, 40, 48, 64, 128 and 256 exactly):
 
   ```powershell
   Add-Type -Namespace Win32 -Name Img -MemberDefinition '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr LoadImage(IntPtr hInst, string name, uint type, int cx, int cy, uint flags);'

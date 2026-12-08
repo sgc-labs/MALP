@@ -19,7 +19,7 @@ text wherever the licence asks for it to be passed on.
 
 ### .NET runtime and WPF
 
-- **Version:** .NET 10, the version the release is built with. It is inside each .exe, so nothing
+- **Version:** .NET 11, the version the release is built with. It is inside each .exe, so nothing
   has to be installed first.
 - **Copyright:** Copyright (c) .NET Foundation and Contributors
 - **Licence:** MIT. The runtime (dotnet/runtime) and WPF (dotnet/wpf) use the same text:
@@ -55,7 +55,7 @@ the dotnet/runtime repository) is to be passed on with each .exe release.
 
 ### System.Management and System.CodeDom
 
-- **Version:** 10.0.15 (both), from NuGet; they are packed into each .exe. Used to read and change this PC's own
+- **Version:** 11.0.0 (both), from NuGet; they are packed into each .exe. Used to read and change this PC's own
   speed limits (Windows QoS policies) through Windows' management interface.
 - **Copyright:** Copyright (c) .NET Foundation and Contributors (the packages say © Microsoft Corporation)
 - **Licence:** MIT, the same text as the .NET runtime above (both are built from dotnet/runtime).

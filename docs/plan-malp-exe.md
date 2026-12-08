@@ -18,13 +18,13 @@ Already decided (not reopened here):
 | Per-user install, no service in v1.0; per-app traffic (#13) after v1.0 as an opt-in; taskbar mode (#12) after v1.0 | sgc-labs/Chappaai#61 comments (2 Dec) |
 | Velopack for all three apps with one shared splash; MALP and Puddle Jumper's interface per user | sgc-labs/Chappaai#40 (installers comment) |
 | Updates: weekly check, background download, ask before restart, can be turned off; daily urgent-release file; nothing about the PC sent | sgc-labs/Chappaai#61 (2 Dec) |
-| Default unit Mbps with the sgc-labs/Chappaai#161 explanation; notifications on by default (internet down or back, allowance 80% and 100%) | sgc-labs/Chappaai#61 (2 Dec) |
+| Default unit Mbps, each unit named as bits or bytes, with the one line under Units from sgc-labs/Chappaai#348 ("Small b is bits, capital B is bytes. 1 byte is 8 bits."; it replaced the #161 explanation); notifications on by default (internet down or back, allowance 80% and 100%) | sgc-labs/Chappaai#61 (2 Dec) |
 | History kept per minute for 24 h, per day for 400 days, **outages for 3 years**, one switch for all history and logs (sgc-labs/Chappaai#163) | sgc-labs/Chappaai#61 (2 Dec) |
 | Nothing third-party contacted by default; probes never more than three routers out; a probe that reaches 1.1.1.1 steps back; public target is an IP literal only (no DNS) | sgc-labs/Chappaai#80, sgc-labs/Chappaai#121, sgc-labs/Chappaai#145, sgc-labs/Chappaai#119 |
 | Menu: no submenus, History bold and on double-click, hotkey **Ctrl+Alt+Shift+M**, touch long-press opens the menu | sgc-labs/Chappaai#80 (menus comment), #5 |
 | Theme only (Match Windows, Light, Dark); high contrast followed with system colours; no tints, Frosted or See-through | sgc-labs/Chappaai#162 (round 2), sgc-labs/Chappaai#160 |
 | Look frozen after v0.9.0; one graphics suite for all apps at v1.0 | sgc-labs/Chappaai#268 |
-| WPF, .NET 10, H.NotifyIcon.Wpf 2.4.1, Velopack 1.2.161 | `docs/decisions.md` (Dependencies approved), sgc-labs/Chappaai#40 |
+| WPF, .NET 11, H.NotifyIcon.Wpf 2.4.1, Velopack 1.2.161 | `docs/decisions.md` (Dependencies approved), sgc-labs/Chappaai#40 |
 | The family design language (tokens, `BrandTheme`, `BrandControls`, word budgets) | `docs/design/puddle-jumper-design.md` sections 3 to 10 |
 | Build order Puddle Jumper, Chappa'ai, MALP; release order library, Puddle Jumper, Chappa'ai, MALP | `docs/decisions.md`, `docs/repo-split-plan.md` section 7 |
 | MALP's window is option B of round 2 (three-column row Today, Quality, Allowance); chosen in round 3, 4 Dec 2026: **P-B, the status window** (Puddle Jumper's pattern with the emblem beside the headline, Down and Up with the mirrored graph in a card, Today, Quality and Allowance as three tiles, the footer with Check connection…; `docs/design/chappaai-malp/`) | sgc-labs/Chappaai#162 |
@@ -270,7 +270,7 @@ The layout is P-B (sgc-labs/Chappaai#162, chosen 4 Dec 2026). Each piece follows
 
 **L5. Settings window.** Branch `feat/malp-settings-window-80`.
 - Also: Start with Windows row (`StartWithWindows` with MALP's value name; `--tray`), and Copy status report: a MALP status text with personal names masked (port of `Get-StatusReport`, `Hide-PersonalText`; profile names never in it, piece 12), in About's or Settings' support area as the layout puts it.
-- Pages: Allowance (provider figure #11, Applies to #9, daily amount sgc-labs/Chappaai#102); Connection quality (measure, the target only when it matters sgc-labs/Chappaai#119 sgc-labs/Chappaai#158, adapter sgc-labs/Chappaai#116, the flash sgc-labs/Chappaai#42); Window; Units (sgc-labs/Chappaai#161 note); Appearance (Theme only); Notifications; History and privacy (sgc-labs/Chappaai#163 with MALP's own note; Export, Back up, Delete behind a careful dialog); Updates.
+- Pages: Allowance (provider figure #11, Applies to #9, daily amount sgc-labs/Chappaai#102); Connection quality (measure, the target only when it matters sgc-labs/Chappaai#119 sgc-labs/Chappaai#158, adapter sgc-labs/Chappaai#116, the flash sgc-labs/Chappaai#42); Window; Units (the choices and the one-line note of sgc-labs/Chappaai#348, as Chappa'ai has them); Appearance (Theme only); Notifications; History and privacy (sgc-labs/Chappaai#163 with MALP's own note; Export, Back up, Delete behind a careful dialog); Updates.
 - Depends on: L1, 2, 7, 8, 12, 14, L9. Tests: new `MalpSettingsWindowTests` (focus returns after each change; each row's wording matches the code it controls).
 - Done when: every key in `MalpSettings` has a row or is documented as file-only.
 
@@ -329,7 +329,7 @@ The layout is P-B (sgc-labs/Chappaai#162, chosen 4 Dec 2026). Each piece follows
 | #4 calendar | `CalendarMonth`, `CalendarView` done; merged | 3 (outage retention), L6a |
 | #2 hourly readings for 90 days | done in `HistoryStore` and the script; branch `feat/malp-107-138` merged; open until `Statistics` reads it | 3 (imported), L6b (the sheet reads it) |
 | #1 gateway on tunnels and mobile broadband | open; nothing recorded | 9 (the "not measured" rule), section 9 |
-| sgc-labs/Chappaai#42, sgc-labs/Chappaai#49, sgc-labs/Chappaai#55, sgc-labs/Chappaai#101, sgc-labs/Chappaai#102, sgc-labs/Chappaai#116, sgc-labs/Chappaai#119, sgc-labs/Chappaai#145, sgc-labs/Chappaai#158, sgc-labs/Chappaai#161, sgc-labs/Chappaai#163 | done in the script | ported by 2 to 9, L5, L9 |
+| sgc-labs/Chappaai#42, sgc-labs/Chappaai#49, sgc-labs/Chappaai#55, sgc-labs/Chappaai#101, sgc-labs/Chappaai#102, sgc-labs/Chappaai#116, sgc-labs/Chappaai#119, sgc-labs/Chappaai#145, sgc-labs/Chappaai#158, sgc-labs/Chappaai#161, sgc-labs/Chappaai#163, sgc-labs/Chappaai#348 | done in the script | ported by 2 to 9, L5, L9 |
 | #3 MALP About | drafts only | L8 |
 | sgc-labs/Chappaai#162 layouts | P-B chosen 4 Dec 2026 | L1 to L10 build it |
 | #13, #12 | after v1.0 (sgc-labs/Chappaai#61) | not in this plan |

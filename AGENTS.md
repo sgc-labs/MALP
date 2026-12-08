@@ -8,7 +8,7 @@ MALP is a network meter, one app of the SGC Labs family (Puddle Jumper, Chappa'a
 
 Before any work, read and follow the family's two binding files, in the shared library this repository pins:
 
-- `lib/sgc-shared/AGENTS.md`: roles, quality bar, one product family, research before deciding, and the independent audit step.
+- `lib/sgc-shared/AGENTS.md`: roles, quality bar, one product family, research before deciding, the independent audit and the pre-release gate.
 - `lib/sgc-shared/DESIGN_SYSTEM.md`: the one design system (palette, type, spacing, window chrome, icons, tray, installer, voice, accessibility).
 
 This app's own mark and art are in `assets/logo-malp/`. Audit screenshots go in `docs/audit/screenshots/`; audit reports are written to `docs/audit/reports/` and stay on this PC.

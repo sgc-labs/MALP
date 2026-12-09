@@ -31,10 +31,10 @@
 #    .publish-check\ (git ignores it), checks the layout, runs the published app for 6 seconds and the
 #    published helper with a made-up DOTNET_ROOT, then deletes the folder. It needs snowflake\sgc-snowflake.exe
 #    (snowflake\build.ps1 makes it); PublishLayoutTests runs the same publish with stand-ins in every test run.
-# 5b. -Pack does what -Publish does, then packs the result into Puddle Jumper's per-machine installer with the pinned vpk tool
-#    (tools\PjPack, docs\packaging-puddle-jumper.md) into .pack-check\ (git ignores it) and reads the MSI's tables and the
-#    package: where it installs, what it runs, what it changes. It installs nothing. It needs the vpk tool restored from
-#    .config\dotnet-tools.json (`dotnet tool restore`; the package is in this PC's NuGet cache) and snowflake\sgc-snowflake.exe.
+# 5b. -Pack does what -Publish does, then builds Puddle Jumper's setup program from the result with WiX (tools\PjPack,
+#    docs\packaging-puddle-jumper.md) into .pack-check\ (git ignores it), reads it back with WiX's own tool and checks the setup window, the MSI's
+#    tables and what the setup program registers: where it installs, what it runs, what it changes. It installs nothing. It needs
+#    WiX's packages in this PC's NuGet cache (restored with the projects) and snowflake\sgc-snowflake.exe.
 # 6. the push gate (sgc-labs/Chappaai#322): when every step passed with -Ps and -Publish (and without -Quick or -NoSmoke), on a tree with no uncommitted or untracked
 #    changes at the start and the end and the same HEAD throughout, a pass stamp is written to <git common dir>\sgc-check\passed\<full commit id>;
 #    .githooks\pre-push refuses a push to main whose tip has none (docs-only pushes marked [skip ci] excepted). -Publish builds sgc-launcher.exe (src\Sgc.Launcher, here or in lib\sgc-shared) and
@@ -143,6 +143,16 @@ else {
 # before: sgc-shared#27), then test that build, as the Build does (sgc-shared#35: a test that behaved differently under #if DEBUG passed here and failed there)
 $sln = @(Get-ChildItem -LiteralPath $repo -Filter '*.sln' -File)
 if ($sln.Count -ne 1) { throw "Expected one solution (*.sln) in $repo, found $($sln.Count)." }
+# every project the solution builds is committed whole, in this repository or in the library it pins: a project left out by an ignore rule builds here,
+# from the working folder, and fails only in GitHub's Build (sgc-shared#63)
+$notCommitted = @(foreach ($m in [regex]::Matches((Get-Content -LiteralPath $sln[0].FullName -Raw), '(?m)^Project\("[^"]+"\) = "[^"]+", "([^"]+\.csproj)"')) {
+    $dir = Split-Path -Parent (Join-Path $repo $m.Groups[1].Value)
+    if (-not (Test-Path -LiteralPath $dir -PathType Container)) { $m.Groups[1].Value; continue }
+    # the project's own files that git does not have, ignored or untracked, apart from what the build makes (bin, obj)
+    @(& git -C $dir ls-files --others -- . 2>$null) | ForEach-Object { [string]$_ } | Where-Object { $_ -notmatch '(^|/)(bin|obj)/' } |
+        ForEach-Object { Join-Path (Split-Path -Leaf $dir) $_ }
+})
+Say ($notCommitted.Count -eq 0) ('every project the solution builds is committed whole' + $(if ($notCommitted.Count) { ': not committed: ' + (($notCommitted | Select-Object -First 5) -join ', ') }))
 $build = @(& $dotnet build $sln[0].FullName -c Release -warnaserror --nologo -v:minimal 2>&1 | ForEach-Object { [string]$_ })
 $built = ($LASTEXITCODE -eq 0)
 # a failed build is one FAIL: the tests are not run on an old build, as the Build runs none either
@@ -284,8 +294,12 @@ if ($Publish) {
             $p = Start-Process -FilePath $exe -ArgumentList '--tray' -PassThru
             Start-Sleep -Seconds 6
             $up = -not $p.HasExited
-            $crashed = Test-CrashedSince $exe $started   # one file with .NET inside: no coreclr.dll to look for, so the log tells a crash held open from a running app
-            Say ($up -and -not $crashed) "smoke published PuddleJumper.App --tray: still running after 6 s$(if (-not $up) { ' (exit code 0x{0:X})' -f $p.ExitCode } elseif ($crashed) { ', but it crashed (Windows'' Application log)' })"
+            $crashed = Test-CrashedSince $exe $started   # the log tells a crash held open (Windows Error Reporting) from a running app
+            # the app runs on the .NET the layout carries beside it (sgc-labs/PuddleJumper#130), not on one installed on this PC: its runtime is loaded from that folder
+            $runtime = ''
+            if ($up) { try { $runtime = @($p.Modules | Where-Object { $_.ModuleName -eq 'coreclr.dll' } | ForEach-Object { $_.FileName })[0] } catch { } }
+            $own = [bool]$runtime -and ([System.IO.Path]::GetDirectoryName($runtime) -eq [System.IO.Path]::GetFullPath($out).TrimEnd('\', '/'))
+            Say ($up -and -not $crashed -and $own) "smoke published PuddleJumper.App --tray: still running after 6 s$(if (-not $up) { ' (exit code 0x{0:X})' -f $p.ExitCode } elseif ($crashed) { ', but it crashed (Windows'' Application log)' } elseif (-not $own) { ', but not on the .NET beside it (coreclr.dll: ' + $(if ($runtime) { $runtime } else { 'not loaded' }) + ')' } else { ', on the .NET beside it' })"
             if ($up) { try { $p.Kill() } catch { } }
         }
         foreach ($helper in @('PuddleJumper.Elevated.Helper.exe', 'PuddleJumper.Elevated.exe' | ForEach-Object { Join-Path $out $_ } | Where-Object { Test-Path -LiteralPath $_ })) {
@@ -304,33 +318,24 @@ if ($Publish) {
     if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
-# 3c. pack the installer and look at it (never installs it)
+# 3c. build the setup program and read it back (never installs it)
 if ($Pack) {
     $tmp = Join-Path $repo '.pack-check'
-    $staging = Join-Path $repo 'dist\PuddleJumper\pack-staging'
     if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force }
-    $restore = @(& $dotnet tool restore 2>&1 | ForEach-Object { [string]$_ })
-    $restored = ($LASTEXITCODE -eq 0)
-    Say $restored ('vpk tool: ' + $(if ($restored) { 'restored from .config\dotnet-tools.json' } else { ($restore | Select-Object -Last 1) }))
-    if ($restored) {
-        $pub = @(& $dotnet publish (Join-Path $repo 'src\PuddleJumper.App') -c Release -p:ReleasePublish=true -p:UseArtifactsOutput=true "-p:ArtifactsPath=$tmp\artifacts" -o "$tmp\publish" --nologo --disable-build-servers -v:minimal 2>&1 | ForEach-Object { [string]$_ })
-        $built = ($LASTEXITCODE -eq 0)
-        Say $built ('publish for the installer: ' + $(if ($built) { 'made' } else { ($pub | Where-Object { $_ -match ' error ' } | Select-Object -First 1) }))
-        if ($built) {
-            $run = @(& $dotnet run -c Release --project (Join-Path $repo 'tools\PjPack') -- pack --publish "$tmp\publish" --out "$tmp\releases" 2>&1 | ForEach-Object { [string]$_ })
-            $packed = ($LASTEXITCODE -eq 0)
-            $msi = Get-ChildItem -LiteralPath (Join-Path $tmp 'releases') -Filter 'PuddleJumper-*-win.msi' -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName   # the version is in the name (sgc-labs/PuddleJumper#87)
-            Say $packed ('pack and inspect: ' + $(if ($packed) { ($run | Where-Object { $_ -match 'The release is as the design needs' } | Select-Object -First 1) } else { (($run | Where-Object { $_ -match '^(Problem|Not packed|vpk ended)' }) -join ' | ') }))
-            if ($packed -and $msi) {
-                $mb = [math]::Round((Get-Item -LiteralPath $msi).Length / 1MB, 1)
-                Say $true "installer: $(Split-Path -Leaf $msi), $mb MB (Setup.exe is deleted, never published)"
-                Say (-not (Test-Path -LiteralPath (Join-Path $tmp 'releases\PuddleJumper-win.msi'))) 'only the MSI with its version in its name is left'
-                Say (-not (Test-Path -LiteralPath (Join-Path $tmp 'releases\PuddleJumper-win-Setup.exe'))) 'Setup.exe is not left in the release folder'
-            }
+    $pub = @(& $dotnet publish (Join-Path $repo 'src\PuddleJumper.App') -c Release -p:ReleasePublish=true -p:UseArtifactsOutput=true "-p:ArtifactsPath=$tmp\artifacts" -o "$tmp\publish" --nologo --disable-build-servers -v:minimal 2>&1 | ForEach-Object { [string]$_ })
+    $built = ($LASTEXITCODE -eq 0)
+    Say $built ('publish for the installer: ' + $(if ($built) { 'made' } else { ($pub | Where-Object { $_ -match ' error ' } | Select-Object -First 1) }))
+    if ($built) {
+        $run = @(& $dotnet run -c Release --project (Join-Path $repo 'tools\PjPack') -- pack --publish "$tmp\publish" --out "$tmp\releases" --work "$tmp\work" 2>&1 | ForEach-Object { [string]$_ })
+        $packed = ($LASTEXITCODE -eq 0)
+        Say $packed ('pack and read back: ' + $(if ($packed) { ($run | Where-Object { $_ -match 'The release is as the design needs' } | Select-Object -First 1) } else { (($run | Where-Object { $_ -match '^(Problem|Not packed)| error ' } | Select-Object -First 3) -join ' | ') }))
+        $out = @(Get-ChildItem -LiteralPath (Join-Path $tmp 'releases') -File -ErrorAction SilentlyContinue)
+        if ($packed) {
+            $setup = $out | Where-Object { $_.Name -like 'PuddleJumperSetup-*.exe' } | Select-Object -First 1   # the version is in the name (sgc-labs/PuddleJumper#87)
+            Say ($out.Count -eq 1 -and $setup) ('installer: ' + $(if ($setup) { "$($setup.Name), $([math]::Round($setup.Length / 1MB, 1)) MB, the only file in the release folder" } else { 'no setup program' }))
         }
     }
     if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }
-    if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
 # 3d. the pass stamp (sgc-labs/Chappaai#322): only a run of everything, on a tree nothing changed in, says "this commit passed"

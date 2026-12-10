@@ -5,12 +5,13 @@
   </picture>
 </h1>
 
-**MALP: Monitor for Activity, Latency and Ping.** A network meter for Windows.
+**MALP: Monitor for Activity, Latency and Ping.** An internet speed monitor for Windows.
 
 > Status: just started. The app is an empty window so far, and there is no download.
 
 The plan is to show this PC's download and upload, the quality of its connection, outages, and a monthly data allowance, in
-plain words.
+plain words. It will run no speed tests. It will count what this PC already sends and receives, and send small checks of its
+own to see how well the connection answers.
 
 ## Build and test
 
@@ -27,12 +28,12 @@ In a clone you already have, run `git submodule update --init` first.
 
 ## Taking part
 
-[CONTRIBUTING.md](CONTRIBUTING.md) for changes and problems, [SECURITY.md](SECURITY.md) for a security problem (private, please).
+[CONTRIBUTING.md](CONTRIBUTING.md) for changes and problems, [SECURITY.md](SECURITY.md) for a security problem (in private).
 
 ## Licence
 
 Free software under the GNU General Public License, version 3 or later (GPL-3.0-or-later): see [LICENSE](LICENSE). It comes
 with no warranty. The software it uses, and under which licences, is in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
-The licence covers the code. The name MALP and its logo say who made this app: if you pass on a changed version, please give
-it a name and logo of its own.
+The licence covers the code. The name MALP and its logo say who made this app: if you pass on a changed version, give it a
+name and logo of its own.

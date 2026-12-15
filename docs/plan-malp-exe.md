@@ -124,11 +124,11 @@ Each numbered piece is one branch. "Touches" names only that piece's projects; a
 
 **0.4 Chappa'ai reads MALP's published total (a requirement on the Chappa'ai plan).**
 - Piece 7 publishes `%APPDATA%\MALP\allowance-total.json`; `docs/plan-chappaai-exe.md` has no piece that reads it (its only allowance mention is row 60, "nothing in Chappa'ai"). Chappa'ai's plan needs a piece that reads the file, or #80's decision is dropped and Chappa'ai shows no allowance.
-- Done when: that piece exists in the Chappa'ai plan, or the owner has dropped the decision (question 3 below).
+- Done when: that piece exists in the Chappa'ai plan, or the decision is dropped (question 3 below).
 
 **0.5 Chappa'ai builds its shared desk-widget code in the library (a requirement on the Chappa'ai plan).**
 - `docs/plan-chappaai-exe.md` builds most of S2 to S6 (below) inside Chappa'ai's own projects: piece 29 puts placement, the full-screen step-aside, the hotkey, the session-ending save and the lock pause in `src/Chappaai.App/WidgetPlacement.cs` and does not mark it [library]; piece 25 puts the notices in `src/Chappaai.Tor/RelayNotices.cs` on top of `ITrayIcon.Notify`, so there is no shared notification queue. After the split MALP would have to lift that code out of `Chappaai.App` or write it again. **Decided here:** the Chappa'ai plan makes those two pieces [library] for the shared parts (the notification queue, the window-message hooks, the desktop state, the hotkey wrapper, the placement maths), leaving in `Chappaai.App` only what names Chappa'ai. Why: Chappa'ai is built first, the code is the same, and the library is where the second app finds it.
-- Done when (on the Chappa'ai side): pieces 25 and 29 carry the [library] mark and the S2 to S6 test classes named below. If the owner would rather keep them in Chappa'ai, those five rows are MALP's own work, built in `sgc-shared` on top of Chappa'ai's, and nothing else here changes.
+- Done when (on the Chappa'ai side): pieces 25 and 29 carry the [library] mark and the S2 to S6 test classes named below. If they stay in Chappa'ai instead, those five rows are MALP's own work, built in `sgc-shared` on top of Chappa'ai's, and nothing else here changes.
 
 ### 5.1 Shared pieces MALP needs
 
@@ -420,11 +420,11 @@ MALP never needs the running Tor relay. These need the real network or hardware 
 
 No automated test sends a real packet, reads the real counters as a pass condition, or touches anything of Chappa'ai's on the PC.
 
-## 10. Questions only the owner can decide
+## 10. Product decisions
 
 1. **The relay's traffic in MALP's allowance.** The widget can leave tor's own bytes out of the allowance (`AllowanceCountsBridge`), which needs the relay's byte counts. sgc-labs/Chappaai#80 lets Chappa'ai read MALP's total but sends nothing from Chappa'ai to MALP. Recommendation: MALP counts everything the adapter carries (what the provider counts too), the choice goes, and a migrated correction made with the relay left out is dropped with one line saying so. The alternative is a second small file published by Chappa'ai.
-2. **The meter between the Chappa'ai .exe and MALP.** Chappa'ai's .exe ships before MALP and has no meter, so anyone moving from the widget to the Chappa'ai .exe loses the meter until MALP ships. Recommendation: accept the gap (v0.9.0 is internal; no public release has the meter), and keep the widget's files untouched so MALP imports them later. The alternative is holding the Chappa'ai .exe's release for MALP. **Answered 4 Dec 2026: accepted.** The Chappa'ai .exe ships first; the release order can change if there is a good reason.
+2. **The meter between the Chappa'ai .exe and MALP.** Chappa'ai's .exe ships before MALP and has no meter, so anyone moving from the widget to the Chappa'ai .exe loses the meter until MALP ships. Recommendation: accept the gap (v0.9.0 is internal; no public release has the meter), and keep the widget's files untouched so MALP imports them later. The alternative is holding the Chappa'ai .exe's release for MALP. **Decided 4 Dec 2026: the gap is accepted.** The Chappa'ai .exe ships first; the release order can change for a good reason.
 
 3. **Chappa'ai's allowance.** sgc-labs/Chappaai#80 has Chappa'ai read MALP's published total, but the Chappa'ai plan builds no reader (0.4). Recommendation: add the reader to the Chappa'ai plan, small and last. The alternative is that Chappa'ai shows no allowance and the decision in sgc-labs/Chappaai#80 is dropped.
 
-Everything else in this plan is the programmer's call and is marked where it was made. The layout itself is #162's decision, not this plan's.
+Every other decision in this plan is marked where it was made. The layout itself is #162's decision, not this plan's.

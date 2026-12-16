@@ -6,7 +6,6 @@ body{padding:16px;width:1240px}
 h2{font-size:13px;font-weight:600;margin:14px 0 6px;color:#E6E8EB}
 .pair{display:flex;gap:12px}
 .tile{flex:1;border-radius:8px;padding:14px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
-.col{flex-direction:column;align-items:flex-start}
 .light{background:#F3F3F3;color:#555}.dark{background:#202020;color:#999}
 figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}
 figcaption{font-size:10px}
@@ -15,12 +14,6 @@ figcaption{font-size:10px}
 .bar{display:flex;gap:0;align-items:center;height:48px;padding:0 8px;border-radius:6px}
 .slot{width:40px;height:40px;display:flex;align-items:center;justify-content:center}
 .ref{width:16px;height:16px;box-sizing:border-box;border:2px solid currentColor;border-radius:50%}
-.task{display:flex;align-items:center;gap:0;height:48px;padding:0 10px;border-radius:6px;width:100%;box-sizing:border-box}
-.light .task{background:#E8E8E8;color:#1b1b1b}.dark .task{background:#1C1C1C;color:#fff}
-.task .sep{width:1px;height:24px;background:currentColor;opacity:.2;margin:0 8px}
-.task .clock{margin-left:auto;font-size:12px;opacity:.8}
-.grp{display:flex;gap:10px;align-items:flex-end;padding-right:18px}
-.name{font-size:10px;opacity:.8}
 </style></head><body>
 
 <h2>App icon (mark.svg); mark-48.svg and mark-32.svg enlarged to 192</h2>
@@ -53,22 +46,10 @@ figcaption{font-size:10px}
  <div class="tile dark" id="dm"></div>
 </div>
 
-<h2>Lockups (outlined wordmark and tagline, tile on Chappa'ai's left edge)</h2>
+<h2>Lockups (outlined wordmark and tagline)</h2>
 <div class="pair">
  <div class="tile light"><img src="lockup-light.svg" width="560" style="outline:1px dashed #bbb"></div>
  <div class="tile dark"><img src="lockup.svg" width="560" style="outline:1px dashed #444"></div>
-</div>
-
-<h2>The pair: Chappa'ai (left of each pair) and MALP at 64 / 32 / 24 / 16 (.ico entries), then the tray marks in a mock taskbar at 1x and 4x</h2>
-<div class="pair">
- <div class="tile light col" id="lp"></div>
- <div class="tile dark col" id="dp"></div>
-</div>
-
-<h2>The pair: both lockups stacked (tiles share a left edge)</h2>
-<div class="pair">
- <div class="tile light col"><img src="../logo-chappaai/lockup-light.svg" width="560" style="outline:1px dashed #bbb"><img src="lockup-light.svg" width="560" style="outline:1px dashed #bbb"></div>
- <div class="tile dark col"><img src="../logo-chappaai/lockup.svg" width="560" style="outline:1px dashed #444"><img src="lockup.svg" width="560" style="outline:1px dashed #444"></div>
 </div>
 
 <script>
@@ -108,31 +89,6 @@ function fig(el,cap){const f=document.createElement('figure');f.appendChild(el);
     const add=el=>{const s=document.createElement('div');s.className='slot';s.appendChild(el);b.appendChild(s);};
     const ref=()=>{const d=document.createElement('div');d.className='ref';return d;};
     add(ref()); add(await tray(`mark-16${suf}.svg`,16,null,1)); add(ref()); add(await tray(`mark-16${suf}.svg`,16,'warn',1)); add(ref()); add(await tray(`mark-16${suf}.svg`,16,'problem',1)); add(ref());
-  }
-  // the pair
-  for (const [id,suf] of [['lp','-light'],['dp','']]){
-    const t=document.getElementById(id);
-    const row=document.createElement('div');row.style.cssText='display:flex;gap:16px;align-items:flex-end';t.appendChild(row);
-    for (const n of [64,32,24,16]) {
-      const g=document.createElement('div');g.className='grp';
-      for (const [app,dir] of [['Chappa\'ai','../logo-chappaai/'],['MALP','']]) {
-        const i=new Image();i.src=`${dir}png/icon-${n}.png`;i.width=n;i.height=n;g.appendChild(fig(i,`${app} ${n}`));
-      }
-      row.appendChild(g);
-    }
-    const bar=document.createElement('div');bar.className='task';t.appendChild(bar);
-    const slot=el=>{const s=document.createElement('div');s.className='slot';s.appendChild(el);bar.appendChild(s);};
-    slot(document.createTextNode('˄'));
-    slot(await tray(`../logo-chappaai/mark-16${suf}.svg`,16,null,1)); slot(await tray(`mark-16${suf}.svg`,16,null,1));
-    slot(await tray(`../logo-chappaai/mark-16${suf}.svg`,16,'warn',1)); slot(await tray(`mark-16${suf}.svg`,16,'problem',1));
-    const sp=document.createElement('div');sp.className='sep';bar.appendChild(sp);
-    for (const dir of ['../logo-chappaai/','']) { const i=new Image();i.src=`${dir}png/icon-24.png`;i.width=24;slot(i); }
-    bar.insertAdjacentHTML('beforeend','<div class="clock">12:04</div>');
-    const big=document.createElement('div');big.className='task';big.style.height='88px';t.appendChild(big);
-    for (const [src,st] of [[`../logo-chappaai/mark-16${suf}.svg`,null],[`mark-16${suf}.svg`,null],[`../logo-chappaai/mark-16${suf}.svg`,'warn'],[`mark-16${suf}.svg`,'problem']]) {
-      const s=document.createElement('div');s.style.cssText='width:84px;display:flex;justify-content:center';s.appendChild(await tray(src,16,st,4));big.appendChild(s);
-    }
-    big.insertAdjacentHTML('beforeend','<div class="name" style="margin-left:8px">16 px tray marks at 4x: Chappa\'ai, MALP, Chappa\'ai warn, MALP problem</div>');
   }
   document.title='ready';
 })();

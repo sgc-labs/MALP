@@ -23,7 +23,7 @@ Colours: blue `#338CED`, orange `#E76624`, tile `#1E2227`, rim `#2B3037`, light 
 - `lockup.svg`, `lockup-light.svg`: 640 x 200, mark, the wordmark "MALP" (Segoe UI Semibold 96, as Chappa'ai's) and the tagline underneath (Segoe UI 21), both outlined. The tile's left edge is Chappa'ai's (48.38, translate 35.38), so the family's lockups share a left edge when stacked; the wider tagline sets the right margin (30.6). `lockup-text.svg`, `lockup-light-text.svg` are the same with live text, the wordmark set in Segoe UI Semibold first so that it lies on the outlines.
 - `lockup-animated.svg`, `lockup-light-animated.svg`: the lockups with MALP's motion in CSS, for a README (`build-animated.ps1`, run after `build-lockups.ps1`). When the image loads, the orange trace draws itself up to the probe, the blue area fades in behind it and the probe appears; then the antenna sends out two grey arcs and one blue echo comes back, shrinking towards its tip. The arcs and echo go out again every 12 s, and the stars drift and twinkle as Chappa'ai's do. With reduced motion asked for, or in a renderer that reads the CSS but runs no animation, they are the still lockups.
 - `png\icon-16.png` to `png\icon-256.png`: transparent, exact sizes. `MALP.ico` has 16, 20, 24, 32, 40, 48, 64, 128 and 256 (all nine checked with `LoadImage`, and below 256 with `[System.Drawing.Icon]::new(path, s, s)`).
-- `preview.html` / `preview.png`: everything on light and dark, plus the pair: Chappa'ai beside MALP at 64, 32, 24 and 16, both tray marks in a mock taskbar, and both lockups stacked. The pair sections load Chappa'ai's files from `..\logo-chappaai\`.
+- `preview.html` / `preview.png`: everything on light and dark: the marks at each size, the tray marks in a mock taskbar and the lockups.
 
 ## Rebuild order
 
@@ -32,6 +32,6 @@ Colours: blue `#338CED`, orange `#E76624`, tile `#1E2227`, rim `#2B3037`, light 
 3. `build-lockups.ps1` writes the four lockups from `mark.svg`; then `build-animated.ps1` writes the two animated ones from them.
 4. `render-pngs.ps1` writes `png\icon-*.png` with headless Edge.
 5. `powershell -NoProfile -ExecutionPolicy Bypass -File <repo>\tools\Make-Icon.ps1 -Png <this folder>\png -Out <this folder>\MALP.ico`
-6. `shot.ps1 preview.html preview.png 1272 3110` re-renders the preview. Give it absolute paths.
+6. `shot.ps1 preview.html preview.png 1272 2368` re-renders the preview. Give it absolute paths.
 
 Headless Edge keeps a profile in `.edge\`. Delete it after rendering.

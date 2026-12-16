@@ -38,7 +38,7 @@ Planning decisions taken here:
 
 ## 3. Feature inventory
 
-"Bridge" = needs the running Tor relay to test for real. "Admin" = runs elevated. `Chappaai.ps1` functions are named; line numbers drift, so they are given only where a function has no name.
+"Bridge" = needs a running Tor relay to test for real. "Admin" = runs elevated. `Chappaai.ps1` functions are named; line numbers drift, so they are given only where a function has no name.
 
 | Feature | Today (file: function) | What the .exe already has | Missing | Bridge | Admin |
 |---|---|---|---|---|---|
@@ -374,7 +374,7 @@ The test classes in section 4 (153 attributes from `Sgc.Core.Tests`, 18 from `Sg
 ### 7.3 The parity check before the PowerShell meter is retired
 
 1. **Fixtures:** every 0.1 fixture passes against the C# piece that ports it, with no fixture left "waiting".
-2. **Side by side, 7 days, on the test PC and in the Windows 10 VM:** the widget's meter and MALP's installed copy run together, with the widget's relay panel left as it is, because the test PC is the live relay's PC and switching the panel off would stop the keep-awake request and the down and back notices (`Set-ShowTor $false`, `Update-KeepAwake`). Nothing in MALP reads the relay. On days 1 to 6 only one prober runs (MALP's; the widget's "Measure connection quality" off) so the probe load stays as it is today. On day 7 both probers run together, and that one day carries twice the probe load (still never past three routers, IP literals only); the outages are compared that day only, because no other day has an outage logged by both apps. Latency and loss are not compared on day 7, since each prober loads the other's line. Pass: each day's PC down and up within 1% of each other; on day 7 every outage in one app's log has one in the other's whose start is within 3 s and whose kind is the same; the allowance line and pace text identical over a copy of the same history file.
+2. **Side by side, 7 days, on the test PC and in the Windows 10 VM:** the widget's meter and MALP's installed copy run together, with the widget's own settings left as they are. Nothing in MALP reads a relay. On days 1 to 6 only one prober runs (MALP's; the widget's "Measure connection quality" off) so the probe load stays as it is today. On day 7 both probers run together, and that one day carries twice the probe load (still never past three routers, IP literals only); the outages are compared that day only, because no other day has an outage logged by both apps. Latency and loss are not compared on day 7, since each prober loads the other's line. Pass: each day's PC down and up within 1% of each other; on day 7 every outage in one app's log has one in the other's whose start is within 3 s and whose kind is the same; the allowance line and pace text identical over a copy of the same history file.
 3. **Import:** MALP's first start over a copy of a real widget folder shows the same 30-day bars, totals and outage list as the widget's History, and the copy is byte-identical afterwards.
 4. **Wording:** every sentence MALP shows is checked against its code, as sgc-labs/Chappaai#89 did for the widget.
 
@@ -389,7 +389,7 @@ Only then does the meter leave the PowerShell version (sgc-labs/Chappaai#80). **
 | Probe load or a third party reached: the sgc-labs/Chappaai#121 incident with transit routers and Cloudflare | `HopSearchTests` hold "never TTL 4", the step-back after 1.1.1.1 answers, IP-only targets; no test sends real packets |
 | Wrong verdicts on tunnels and mobile broadband (#1) | 9's "not measured" rule; recordings on a real mobile adapter and a WireGuard tunnel before the verdict claims more |
 | Loss hidden by fallbacks | 5 counts loss on the judged probe; fixtures updated where the script differed, with the difference written in sgc-labs/Chappaai#55 |
-| Windows' counters disagree with MALP (13.4 TB over 59 days on the test PC) | 11b ships only after the accuracy comparison; filled hours are marked and counted in the tooltip |
+| Windows' counters disagree with MALP on the test PC | 11b ships only after the accuracy comparison; filled hours are marked and counted in the tooltip |
 | Size of the WinRT projection | 11a measures embedded C#/WinRT first; the release notes give the installed size |
 | `WindowsLinkReader` reads native structures by byte offset | 10's real-hardware checks on each Wi-Fi generation; a reading that does not parse gives a `LinkInfo` with no Wi-Fi detail, never an error |
 | Damaged history or outage file overwritten | `OutageStoreTests` and `HistoryStoreTests` keep the copy-aside and never-save-over rules |
@@ -405,7 +405,7 @@ Only then does the meter leave the PowerShell version (sgc-labs/Chappaai#80). **
 
 ## 9. What needs the live network or hardware (never in automated tests)
 
-MALP never needs the running Tor relay. These need the real network or hardware instead:
+MALP never needs a running Tor relay. These need the real network or hardware instead:
 
 | What | Tested instead by | Real check (by hand, never in CI) |
 |---|---|---|

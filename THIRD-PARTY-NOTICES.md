@@ -44,7 +44,7 @@ the dotnet/runtime repository) is to be passed on with each release that carries
 
 ## Not included
 
-Tools used only to build or test (the .NET SDK, xUnit, coverlet) are not shipped.
+Tools used only to build or test (the .NET SDK, xUnit, coverlet and other test tools) are not shipped.
 
 ## Still to check before the first release
 

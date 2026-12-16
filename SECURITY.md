@@ -16,8 +16,8 @@ A good report says which version, what you did, what you expected and what happe
 
 ## What is supported
 
-Until version 1.0, only the newest release is supported. Older ones are not patched; update instead.
+Until the first release, only the latest code is supported.
 
 ## What is in scope
 
-Anything in this repository: the app and the scripts it runs. Problems in Windows belong with Microsoft; tell us too if our use of it makes it worse.
+The app and the tools in this repository. Problems in Windows belong with Microsoft; tell us too if our use of it makes it worse.

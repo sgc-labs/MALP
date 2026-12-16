@@ -97,7 +97,7 @@ jobs:
 
   # A Dependabot pull request that only moves the test tools (xunit*, Microsoft.NET.Test.Sdk, coverlet*) up a minor or patch version merges itself,
   # and only once the build above has passed on exactly that commit. Everything else Dependabot proposes waits for a person: the app's libraries,
-  # GitHub Actions, Go modules, any major version, and any update whose maintainers changed. The merge uses this run's own token, which starts no
+  # GitHub Actions, any major version, and any update whose maintainers changed. The merge uses this run's own token, which starts no
   # second build on main.
   merge-test-tools:
     needs: build

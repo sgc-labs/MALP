@@ -4,8 +4,8 @@
 # (-Staged: scans exactly what is being committed, from the index, not the working files)
 # and usable on any files (-Path).
 #
-# Checks: the owner's private identifiers, one regex per line, from
-# %APPDATA%\Chappaai\private-patterns.txt (kept outside the project on purpose); any e-mail
+# Checks: the maintainer's private identifiers, one regex per line, from
+# private-patterns.txt in the app's settings folder (kept outside the project on purpose); any e-mail
 # address; any C:\Users\<name> path; any public IPv4 address. Allowed: RFC 5737 documentation
 # addresses, 0.x.x.x (never a real address; tor's version numbers look like one), loopback, private,
 # link-local, carrier-grade NAT (100.64/10) and multicast or reserved (224 and up), none of which is anyone's
@@ -13,16 +13,31 @@
 # Exit code 1 (and the commit is stopped) on any hit.
 
 # -GenericOnly: the generic rules alone, for GitHub's build machines, which never hold the
-# owner's private list (it stays on the owner's PC); the commit hook and releases use both.
-param([switch]$Staged, [string[]]$Path = @(), [switch]$GenericOnly)
+# private list (it stays on the maintainer's PC); the commit hook and releases use both.
+# With neither switch, a PC without the private list (anyone else's) still gets the generic rules,
+# and the check says the list was not found (sgc-labs/sgc-shared#125); a hit still stops it.
+# -RequirePrivate: the private list must be there, or the check fails. For a release build and any run
+# that must not go without the list; the commit hook passes it where git's setting
+# sgc.requirePrivatePatterns is set to anything but false (the maintainer's PC).
+param([switch]$Staged, [string[]]$Path = @(), [switch]$GenericOnly, [switch]$RequirePrivate)
 $ErrorActionPreference = 'Stop'
 
-# the app's settings folder
+# the app's settings folder; said as %APPDATA%, so no user name is printed
 $patFile = Join-Path $env:APPDATA 'Chappaai\private-patterns.txt'
-if ($GenericOnly) { $patFile = $null }
-elseif (-not (Test-Path $patFile)) {
-    Write-Host "Personal-data check: $patFile is missing, so the check fails (the commit or the release build is stopped)." -ForegroundColor Red
+$patSaid = '%APPDATA%\Chappaai\private-patterns.txt'
+$privateMissing = $false
+if ($GenericOnly -and $RequirePrivate) {
+    Write-Host 'Personal-data check: -GenericOnly and -RequirePrivate cannot be used together, so the check fails.' -ForegroundColor Red
     exit 1
+}
+if ($GenericOnly) { $patFile = $null }
+elseif (-not (Test-Path -LiteralPath $patFile -PathType Leaf)) {
+    if ($RequirePrivate) {
+        Write-Host "Personal-data check: $patSaid is missing, so the check fails (the commit or the release build is stopped)." -ForegroundColor Red
+        exit 1
+    }
+    Write-Host "Personal-data check: the private list was not found ($patSaid), so only the generic rules are checked." -ForegroundColor Yellow
+    $patFile = $null; $privateMissing = $true
 }
 $patLines = if ($patFile) { Get-Content $patFile } else { @() }
 $private = @($patLines | Where-Object { $_ -and $_ -notmatch '^\s*#' } | ForEach-Object { $_.Trim() })
@@ -49,7 +64,7 @@ function Get-BinaryText([byte[]]$Bytes) {
 $binary = '(?i)\.(ico|png)$'
 
 # Git's raw output as bytes: no console code page decodes it and no shell expands %VAR% in a
-# file name (sgc-labs/sgc-shared#22). A git that fails stops the check: a file that cannot be
+# file name. A git that fails stops the check: a file that cannot be
 # read is never passed as empty.
 function Invoke-GitBytes([string[]]$GitArgs, [string]$What) {
     $psi = New-Object System.Diagnostics.ProcessStartInfo 'git'
@@ -108,15 +123,15 @@ foreach ($it in $items) {
                     if ($m.Value -match $allowedIp) { continue }
                     if (@($m.Value.Split('.') | Where-Object { [int]$_ -gt 255 }).Count) { continue }   # a version number, not an address
                 }
-                $problems.Add("${name}:${lineNo}: $($g.Name) '$($m.Value)'")
+                $problems.Add("${name}:${lineNo}: $($g.Name)")   # never the match itself: GitHub's Build prints this in a public log
             }
         }
     }
 }
 if ($problems.Count) {
-    Write-Host 'Stopped: personal details found (private matches are not shown):' -ForegroundColor Red
+    Write-Host 'Stopped: personal details found (the file, the line and the rule; what matched is not shown):' -ForegroundColor Red
     $problems | Select-Object -Unique | ForEach-Object { Write-Host "  $_" }
     exit 1
 }
-Write-Host "Personal-data check: $($items.Count) file(s) clean." -ForegroundColor Green
+Write-Host ("Personal-data check: $($items.Count) file(s) clean." + $(if ($privateMissing) { ' Generic rules only: the private list was not found.' })) -ForegroundColor Green
 exit 0

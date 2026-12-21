@@ -1,20 +1,20 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 SGC Labs contributors
-# check.ps1 - the routine before a push, in one go (issue sgc-labs/sgc-shared#6), for Windows PowerShell 5.1:
+# check.ps1 - the routine before a push, in one go, for Windows PowerShell 5.1:
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tests\check.ps1 [-Ps] [-NoSmoke] [-Push] [-Publish] [-Visible] [-Quick] [-EmulateAll]
-# The same script is in every repository (the one that holds everything, and after the split Chappa'ai, Puddle Jumper, MALP and the shared library, sgc-labs/Chappaai#208): it
+# The same script is in every repository (the one that holds everything, and after the split Chappa'ai, Puddle Jumper, MALP and the shared library): it
 # runs the solution that is in the repository root, and each step that belongs to an app that is not in this repository says so and is skipped.
-# 0. the checks GitHub's Build makes that need no network, made here first so a push cannot pass here and fail there (sgc-labs/sgc-shared#27): the shared files are the
+# 0. the checks GitHub's Build makes that need no network, made here first so a push cannot pass here and fail there: the shared files are the
 #    library's copies (tools\Sync-Shared.ps1, in an app's repository; the library holds the masters, so it says SKIP there), and the personal-data check's generic
 #    rules over every tracked file (tools\Test-PersonalData.ps1 -GenericOnly, as the Build runs it; the commit hook checks only what is staged);
 # 1. builds the solution (Chappaai.sln, PuddleJumper.sln, MALP.sln or Sgc.sln) with the user-level .NET SDK (the dotnet on PATH has none) as GitHub's Build does,
-#    Release with warnings as errors, so a warning only a Release build gives fails here too, and tests that build, as the Build does (sgc-shared#35); a failed
-#    build is one FAIL line and no test is run. The tests include the apps' AssetOwnershipTests (sgc-labs/Chappaai#175): a project names only its own app's assets folder, and
+#    Release with warnings as errors, so a warning only a Release build gives fails here too, and tests that build, as the Build does; a failed
+#    build is one FAIL line and no test is run. The tests include the apps' AssetOwnershipTests: a project names only its own app's assets folder, and
 #    every assets\logo-<app> path of that app written anywhere in the repository exists. The solution holds one test
 #    project per app (Chappaai.App.Tests, PuddleJumper.App.Tests, MALP.App.Tests), the shared library's (Sgc.Core.Tests,
 #    Sgc.Shell.Tests) and the proxy's and Tor's cores' (PuddleJumper.Core.Tests, Chappaai.Tor.Tests); one line is printed for each;
-#    -Quick leaves out the tests marked Tier=Slow (matrix-heavy window checks and the real publishes: 3 min 25 s instead of 5 min 44 s for the whole
-#    check when it was measured) for a fast look while working; the default run runs the full set, and -Quick together with -Push is turned off, with a line
+#    -Quick leaves out the tests marked Tier=Slow (matrix-heavy window checks and the real publishes)
+#    for a fast look while working; the default run runs the full set, and -Quick together with -Push is turned off, with a line
 #    that says so, so a push always follows the full set; the names of failing tests are printed under the summary line;
 # 1b. then the classes marked [Trait("Screen", "Size")] (the window tests whose answer depends on the screen) a second time with the small screen of GitHub's
 #    runner emulated (SGC_EMULATE_SMALL_SCREEN=1, Sgc.TestSupport's ScreenLimits), on the build just made: a few seconds each, and a test that passes on a big monitor
@@ -22,11 +22,12 @@
 #    test nobody marked);
 # 1c. builds Debug, which keeps real paths, and runs the DebugBuildStillNamesItsFolder tests there, the only place they run (the Release build is mapped to /_/ and
 #    they skip on it): the build-output checks must still see a real path, or they are blind (-Quick leaves it out);
-# 2. -Ps also runs tests\Test-Chappaai.ps1 (needed when a PowerShell file changed; only Chappa'ai's repository has it);
+# 2. -Ps also parses every PowerShell file git tracks here with Windows PowerShell 5.1's parser (one FAIL line naming the first errors), and runs
+#    tests\Test-Chappaai.ps1 where a repository still has it; a full run needs -Ps wherever git tracks a PowerShell file, which is every repository of the family;
 # 3. smoke-runs each WPF app that has an exe, on the SDK's own runtime: it must stay up for 6 seconds with .NET started in it, then it is stopped
 #    (-NoSmoke skips this; a second copy of Puddle Jumper must exit by itself);
 # 4. -Push pushes main, then checks that every pushed commit is Verified on GitHub, clears away finished worktrees and puts any open issue missing from the
-#    roadmap board on it (tools\Add-IssuesToBoard.ps1, sgc-labs/sgc-shared#12; neither can fail the push);
+#    roadmap board on it (tools\Add-IssuesToBoard.ps1; neither can fail the push);
 # 5. -Publish publishes Puddle Jumper as an installer will take it (docs\packaging-puddle-jumper.md) into
 #    .publish-check\ (git ignores it), checks the layout, runs the published app for 6 seconds and the
 #    published helper with a made-up DOTNET_ROOT, then deletes the folder. It needs snowflake\sgc-snowflake.exe
@@ -35,7 +36,7 @@
 #    docs\packaging-puddle-jumper.md) into .pack-check\ (git ignores it), reads it back with WiX's own tool and checks the setup window, the MSI's
 #    tables and what the setup program registers: where it installs, what it runs, what it changes. It installs nothing. It needs
 #    WiX's packages in this PC's NuGet cache (restored with the projects) and snowflake\sgc-snowflake.exe.
-# 6. the push gate (sgc-labs/Chappaai#322): when every step passed with -Ps and -Publish (and without -Quick or -NoSmoke), on a tree with no uncommitted or untracked
+# 6. the push gate: when every step passed with -Ps and -Publish (and without -Quick or -NoSmoke), on a tree with no uncommitted or untracked
 #    changes at the start and the end and the same HEAD throughout, a pass stamp is written to <git common dir>\sgc-check\passed\<full commit id>;
 #    .githooks\pre-push refuses a push to main whose tip has none (docs-only pushes marked [skip ci] excepted). -Publish builds sgc-launcher.exe (src\Sgc.Launcher, here or in lib\sgc-shared) and
 #    snowflake\sgc-snowflake.exe itself when they are missing. A run that does smoke runs takes a machine-wide lock (the second waits and says which worktree
@@ -57,11 +58,11 @@ $fail = 0
 function Say([bool]$ok, [string]$text) { if (-not $ok) { $script:fail++ }; ('{0}  {1}' -f $(if ($ok) { 'PASS' } else { 'FAIL' }), $text) }
 # a push must never follow the quick set, however the script was started (-Visible included): drop -Quick first of all, and from the arguments passed on
 if ($Quick -and $Push) { $Quick = $false; [void]$PSBoundParameters.Remove('Quick'); Say $true '-Quick is ignored with -Push: a push runs the full set' }
-# a step whose app is not in this repository: said, never counted as a failure (sgc-labs/sgc-shared#32)
+# a step whose app is not in this repository: said, never counted as a failure
 function Skip([string]$text) { 'SKIP  ' + $text }
 function Push-Main {
     if ((& git rev-parse --abbrev-ref HEAD) -ne 'main') { Say $false 'not pushed: this is not the main branch'; return }
-    $slug = ((& git remote get-url origin) -replace '^.*github\.com[:/]', '' -replace '\.git$', '').Trim()   # this repository's own: sgc-labs/Chappaai, sgc-labs/PuddleJumper, ...
+    $slug = ((& git remote get-url origin) -replace '^.*github\.com[:/]', '' -replace '\.git$', '').Trim()   # this repository's own, such as sgc-labs/PuddleJumper
     & git fetch origin main 2>&1 | Out-Null
     $before = (& git rev-parse origin/main).Trim()
     $said = @(& git push origin main 2>&1 | ForEach-Object { [string]$_ })
@@ -70,21 +71,21 @@ function Push-Main {
     $bad = @()
     foreach ($s in $shas) { if ((& gh api "repos/$slug/commits/$s" --jq '.commit.verification.verified') -ne 'true') { $bad += $s.Substring(0, 7) } }
     Say (-not $bad.Count) "pushed $($shas.Count) commit(s); not Verified: $($bad -join ', ')"
-    # clear away the worktrees and branches whose work is now all in main, so finished work never piles up (sgc-labs/Chappaai#208); it keeps anything
+    # clear away the worktrees and branches whose work is now all in main, so finished work never piles up; it keeps anything
     # with work not in main, uncommitted or untracked files, use in the last two hours, or unpushed library commits, and a failure here never fails the push
     $cleaner = @((Join-Path $repo 'tools\Remove-FinishedWork.ps1'), (Join-Path $repo 'lib\sgc-shared\tools\Remove-FinishedWork.ps1')) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     if ($cleaner) {
         $powershell = Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe'
         & $powershell -NoProfile -ExecutionPolicy Bypass -File $cleaner -Repo $repo 2>&1 | ForEach-Object { "      $_" }
     }
-    # the roadmap board has no workflow that adds new issues, so every open issue missing from it is put on it here (sgc-labs/sgc-shared#12); it never fails the push
+    # the roadmap board has no workflow that adds new issues, so every open issue missing from it is put on it here; it never fails the push
     $board = @((Join-Path $repo 'tools\Add-IssuesToBoard.ps1'), (Join-Path $repo 'lib\sgc-shared\tools\Add-IssuesToBoard.ps1')) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     if ($board) {
         $powershell = Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe'
         & $powershell -NoProfile -ExecutionPolicy Bypass -File $board -Repo $repo 2>&1 | ForEach-Object { "      $_" }
     }
 }
-# all of it but the push on a desktop of its own (tests\Run-Hidden.ps1, sgc-labs/Chappaai#280): the windows the tests and the smoke runs open do not flash on the screen or
+# all of it but the push on a desktop of its own (tests\Run-Hidden.ps1): the windows the tests and the smoke runs open do not flash on the screen or
 # take the keyboard. -Visible runs it in view.
 if (-not $Visible) {
     $powershell = Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe'
@@ -113,10 +114,10 @@ $counts = ''
 $dotnet = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Microsoft\dotnet\dotnet.exe'
 if (-not (Test-Path -LiteralPath $dotnet)) { throw "No user-level .NET SDK at $dotnet." }
 # the steps below read what dotnet prints ('Passed!', ' error CS1234', 'Test Run Aborted'), and dotnet prints in the PC's language: on a German
-# Windows it says 'Bestanden!'. Its own setting for the language of its messages keeps them English for this run and the programs it starts (sgc-shared#26)
+# Windows it says 'Bestanden!'. Its own setting for the language of its messages keeps them English for this run and the programs it starts
 $env:DOTNET_CLI_UI_LANGUAGE = 'en-US'
 
-# 0. what GitHub's Build checks before it builds, with no network (sgc-labs/sgc-shared#27): each failed run there is paid for
+# 0. what GitHub's Build checks before it builds, with no network: each failed run there is paid for
 $windowsPs = Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe'
 $syncScript = Join-Path $repo 'tools\Sync-Shared.ps1'
 if (-not (Test-Path -LiteralPath $syncScript)) { Skip 'the shared files: no tools\Sync-Shared.ps1 in this repository (the library, whose files are the masters)' }
@@ -140,11 +141,11 @@ else {
 }
 
 # 1. build as GitHub's Build does, Release with warnings as errors (a warning only a Release build gives, in code under #if !DEBUG say, failed only there
-# before: sgc-shared#27), then test that build, as the Build does (sgc-shared#35: a test that behaved differently under #if DEBUG passed here and failed there)
+# before), then test that build, as the Build does (a test that behaved differently under #if DEBUG passed here and failed there)
 $sln = @(Get-ChildItem -LiteralPath $repo -Filter '*.sln' -File)
 if ($sln.Count -ne 1) { throw "Expected one solution (*.sln) in $repo, found $($sln.Count)." }
 # every project the solution builds is committed whole, in this repository or in the library it pins: a project left out by an ignore rule builds here,
-# from the working folder, and fails only in GitHub's Build (sgc-shared#63)
+# from the working folder, and fails only in GitHub's Build
 $notCommitted = @(foreach ($m in [regex]::Matches((Get-Content -LiteralPath $sln[0].FullName -Raw), '(?m)^Project\("[^"]+"\) = "[^"]+", "([^"]+\.csproj)"')) {
     $dir = Split-Path -Parent (Join-Path $repo $m.Groups[1].Value)
     if (-not (Test-Path -LiteralPath $dir -PathType Container)) { $m.Groups[1].Value; continue }
@@ -175,7 +176,7 @@ if ($built) {
 }
 
 # 1b. the window tests whose answer depends on the screen (marked [Trait("Screen", "Size")]) once more on the small screen GitHub's runner has (1024 x 768), emulated:
-# the runner's screen is smaller than the monitors the tests are written on, and 20 passed here and failed there (run 47275847789). The build is the one just made;
+# the runner's screen is smaller than the monitors the tests are written on, and some passed here and failed there. The build is the one just made;
 # the same tests, so the same tier filter; SGC_EMULATE_SMALL_SCREEN is set for this run only (Sgc.TestSupport's ScreenLimits says what it changes and what it does not)
 # -EmulateAll leaves the Screen=Size mark out of the filter: every test of the solution runs on the emulated screen, marked or not
 if ($built) {
@@ -205,9 +206,16 @@ if ($built -and -not $Quick) {
     foreach ($l in @($outDebug | Where-Object { $_ -match '^\s*Failed\s+[^!\s].*\[[^\]]*\]\s*$' } | Select-Object -First 10)) { '      ' + $l.Trim() }
 }
 
-# 2. PowerShell tests
-if ($Ps -and -not $needs.NeedPs) { Skip 'Test-Chappaai.ps1: not in this repository (the Chappaai repository has it)' }
+# 2. PowerShell checks
+if ($Ps -and -not $needs.NeedPs) { Skip 'PowerShell files: git tracks none in this repository' }
 elseif ($Ps) {
+    $psFiles = @(Get-PowerShellFiles $repo)
+    $psErrors = @(Get-PowerShellParseErrors $repo $psFiles)
+    Say ($psErrors.Count -eq 0) ("PowerShell files parse in Windows PowerShell 5.1: $($psFiles.Count) files, $($psErrors.Count) errors")
+    $counts += "`nPowerShell files: $($psFiles.Count) parsed, $($psErrors.Count) errors"
+    foreach ($l in @($psErrors | Select-Object -First 20)) { '      ' + $l }
+}
+if ($Ps -and (Test-Path -LiteralPath (Join-Path $repo 'tests\Test-Chappaai.ps1'))) {   # the PowerShell app's own tests, while a repository still has them
     $o = & (Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe') -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'tests\Test-Chappaai.ps1') 2>&1
     $last = ($o | ForEach-Object { [string]$_ } | Where-Object { $_ -match '\d+ passed, \d+ failed' } | Select-Object -Last 1)
     Say ($LASTEXITCODE -eq 0) "Test-Chappaai.ps1: $last"
@@ -221,25 +229,34 @@ if (Test-Path -LiteralPath (Join-Path $repo 'tests\Test-PushGate.ps1')) {   # in
     $counts += "`nTest-PushGate.ps1: $last"
     foreach ($l in @($o | ForEach-Object { [string]$_ } | Where-Object { $_ -match '^\s*FAIL\s' } | Select-Object -First 20)) { '      ' + $l.Trim() }
 }
-if (Test-Path -LiteralPath (Join-Path $repo 'tests\Test-AuditAttestation.ps1')) {   # the server-side release check and its starter (sgc-labs/sgc-shared#79); in every repository, like the push gate
+if (Test-Path -LiteralPath (Join-Path $repo 'tests\Test-AuditAttestation.ps1')) {   # the server-side release check and its starter; in every repository, like the push gate
     $o = & (Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe') -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'tests\Test-AuditAttestation.ps1') 2>&1
     $last = ($o | ForEach-Object { [string]$_ } | Where-Object { $_ -match '\d+ passed, \d+ failed' } | Select-Object -Last 1)
     Say ($LASTEXITCODE -eq 0) "Test-AuditAttestation.ps1: $last"
     $counts += "`nTest-AuditAttestation.ps1: $last"
     foreach ($l in @($o | ForEach-Object { [string]$_ } | Where-Object { $_ -match '^\s*FAIL\s' } | Select-Object -First 20)) { '      ' + $l.Trim() }
 }
-if (Test-Path -LiteralPath (Join-Path $repo 'tests\Lifecycle.Tests.ps1')) {   # the installer lifecycle record and the gate's check of it (sgc-labs/sgc-shared#69)
+# One Pester file in its own Windows PowerShell; the exit code is the number of failures. The file's path reaches the script block as an argument, through the
+# child's environment, and is never pasted into the command's text: an apostrophe in the path of the checkout is then only a letter.
+function Invoke-PesterFile([string]$File, [string]$Label) {
+    $savedArgs = $env:SGC_PESTER_FILE, $env:SGC_PESTER_LABEL
+    $env:SGC_PESTER_FILE = $File; $env:SGC_PESTER_LABEL = $Label
+    $command = '& { param($File, $Label) Import-Module Pester -MaximumVersion 4.99 -ErrorAction Stop; $r = Invoke-Pester -Script $File -PassThru; ''{0}: {1} passed, {2} failed'' -f $Label, $r.PassedCount, $r.FailedCount; exit $r.FailedCount } $env:SGC_PESTER_FILE $env:SGC_PESTER_LABEL'
+    try { & (Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe') -NoProfile -ExecutionPolicy Bypass -Command $command 2>&1 | ForEach-Object { [string]$_ } }
+    finally { $env:SGC_PESTER_FILE, $env:SGC_PESTER_LABEL = $savedArgs }
+}
+if (Test-Path -LiteralPath (Join-Path $repo 'tests\Lifecycle.Tests.ps1')) {   # the installer lifecycle record and the gate's check of it
     $lifeTests = Join-Path $repo 'tests\Lifecycle.Tests.ps1'
-    $o = @(& (Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe') -NoProfile -ExecutionPolicy Bypass -Command "Import-Module Pester -MaximumVersion 4.99 -ErrorAction Stop; `$r = Invoke-Pester -Script '$lifeTests' -PassThru; 'Lifecycle: {0} passed, {1} failed' -f `$r.PassedCount, `$r.FailedCount; exit `$r.FailedCount" 2>&1 | ForEach-Object { [string]$_ })
+    $o = @(Invoke-PesterFile $lifeTests 'Lifecycle')
     $last = ($o | Where-Object { $_ -match '^Lifecycle: \d+ passed, \d+ failed' } | Select-Object -Last 1)
     if (-not $last) { $last = 'did not run: ' + (($o | Select-Object -Last 3) -join ' ') }
     Say ($LASTEXITCODE -eq 0 -and $last -match ', 0 failed') "Lifecycle.Tests.ps1: $($last -replace '^Lifecycle: ', '')"
     $counts += "`nLifecycle.Tests.ps1: $($last -replace '^Lifecycle: ', '')"
     foreach ($l in @($o | Where-Object { $_ -match '^\s*\[-\]' } | Select-Object -First 20)) { '      ' + $l.Trim() }
 }
-if (Test-Path -LiteralPath (Join-Path $repo 'tests\AuditSignOff.Tests.ps1')) {   # a sign-off covers only the findings it names (sgc-labs/sgc-shared#105)
+if (Test-Path -LiteralPath (Join-Path $repo 'tests\AuditSignOff.Tests.ps1')) {   # a sign-off covers only the findings it names
     $signTests = Join-Path $repo 'tests\AuditSignOff.Tests.ps1'
-    $o = @(& (Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe') -NoProfile -ExecutionPolicy Bypass -Command "Import-Module Pester -MaximumVersion 4.99 -ErrorAction Stop; `$r = Invoke-Pester -Script '$signTests' -PassThru; 'SignOff: {0} passed, {1} failed' -f `$r.PassedCount, `$r.FailedCount; exit `$r.FailedCount" 2>&1 | ForEach-Object { [string]$_ })
+    $o = @(Invoke-PesterFile $signTests 'SignOff')
     $last = ($o | Where-Object { $_ -match '^SignOff: \d+ passed, \d+ failed' } | Select-Object -Last 1)
     if (-not $last) { $last = 'did not run: ' + (($o | Select-Object -Last 3) -join ' ') }
     Say ($LASTEXITCODE -eq 0 -and $last -match ', 0 failed') "AuditSignOff.Tests.ps1: $($last -replace '^SignOff: ', '')"
@@ -261,11 +278,12 @@ if (-not $NoSmoke) {
         $exe = Join-Path $repo "src\$app\bin\Release\net11.0-windows\$app.exe"   # the build step 1 made and tested
         if (-not (Test-Path -LiteralPath $exe)) { Say $false "smoke $app`: no exe at $exe (build first)"; continue }
         # the runtime of the SDK that built it: a user-level SDK's is not where the program looks on its own, and without it the program only
-        # shows Windows' "install .NET" box, which stays up as long as a running app would (sgc-labs/sgc-shared#43)
+        # shows Windows' "install .NET" box, which stays up as long as a running app would
         $savedRoot = $env:DOTNET_ROOT
         $env:DOTNET_ROOT = Split-Path -Parent $dotnet
         try {
             $started = Get-Date
+            $already = @(Get-OtherCopiesRunning $app)   # a copy up in this sign-in session makes ours exit by itself (PuddleJumper#197): the failure then says so
             $p = Start-Process -FilePath $exe -PassThru
             Start-Sleep -Seconds 6
             $up = -not $p.HasExited
@@ -273,7 +291,7 @@ if (-not $NoSmoke) {
             if ($up) { try { $p.Refresh(); $net = @($p.Modules | Where-Object { $_.ModuleName -eq 'coreclr.dll' }).Count -gt 0 } catch { } }
             $crashed = Test-CrashedSince $exe $started
             if ($crashed) { $net = $false }
-            Say ($up -and $net) "smoke $app`: still running after 6 s$(if (-not $up) { ' (exit code 0x{0:X})' -f $p.ExitCode } elseif ($crashed) { ', but it crashed (Windows'' Application log)' } elseif (-not $net) { ', but .NET did not start in it' })"
+            Say ($up -and $net) "smoke $app`: still running after 6 s$(if (-not $up) { ' (exit code 0x{0:X})' -f $p.ExitCode } elseif ($crashed) { ', but it crashed (Windows'' Application log)' } elseif (-not $net) { ', but .NET did not start in it' })$(if (-not $up) { Get-OtherCopiesNote $app $already })"
             if ($up -and $net -and $app -eq 'PuddleJumper.App') {
                 $second = Start-Process -FilePath $exe -PassThru
                 $null = $second.WaitForExit(5000)
@@ -290,7 +308,7 @@ if (-not $NoSmoke) {
 if (($Publish -or $Pack) -and -not $needs.NeedPublish) { Skip 'publish and pack: Puddle Jumper is not in this repository'; $Publish = $false; $Pack = $false }
 if ($Publish) {
     # the two prebuilt programs the publish takes in are not tracked: build them when missing (each build script checks its pinned SHA256SUMS), so a fresh worktree passes.
-    # Each is looked for in the repository and in its lib\sgc-shared copy (the root Directory.Build.props calls SgcRoot): in an app repository the launcher is in the library (#10).
+    # Each is looked for in the repository and in its lib\sgc-shared copy (the root Directory.Build.props calls SgcRoot): in an app repository the launcher is in the library.
     # The Snowflake proxy is built first: the launcher's build then reuses its Go download.
     $prebuilt = @(foreach ($p in @(@('snowflake', 'sgc-snowflake.exe'), @('src\Sgc.Launcher', 'sgc-launcher.exe'))) {
         $dir = @($p[0], ('lib\sgc-shared\' + $p[0])) | Where-Object { Test-Path -LiteralPath (Join-Path $repo ($_ + '\build.ps1')) } | Select-Object -First 1
@@ -316,15 +334,16 @@ if ($Publish) {
         $exe = Join-Path $out 'PuddleJumper.App.exe'
         if (Test-Path -LiteralPath $exe) {
             $started = Get-Date
+            $already = @(Get-OtherCopiesRunning 'PuddleJumper.App')
             $p = Start-Process -FilePath $exe -ArgumentList '--tray' -PassThru
             Start-Sleep -Seconds 6
             $up = -not $p.HasExited
             $crashed = Test-CrashedSince $exe $started   # the log tells a crash held open (Windows Error Reporting) from a running app
-            # the app runs on the .NET the layout carries beside it (sgc-labs/PuddleJumper#130), not on one installed on this PC: its runtime is loaded from that folder
+            # the app runs on the .NET the layout carries beside it, not on one installed on this PC: its runtime is loaded from that folder
             $runtime = ''
             if ($up) { try { $runtime = @($p.Modules | Where-Object { $_.ModuleName -eq 'coreclr.dll' } | ForEach-Object { $_.FileName })[0] } catch { } }
             $own = [bool]$runtime -and ([System.IO.Path]::GetDirectoryName($runtime) -eq [System.IO.Path]::GetFullPath($out).TrimEnd('\', '/'))
-            Say ($up -and -not $crashed -and $own) "smoke published PuddleJumper.App --tray: still running after 6 s$(if (-not $up) { ' (exit code 0x{0:X})' -f $p.ExitCode } elseif ($crashed) { ', but it crashed (Windows'' Application log)' } elseif (-not $own) { ', but not on the .NET beside it (coreclr.dll: ' + $(if ($runtime) { $runtime } else { 'not loaded' }) + ')' } else { ', on the .NET beside it' })"
+            Say ($up -and -not $crashed -and $own) "smoke published PuddleJumper.App --tray: still running after 6 s$(if (-not $up) { ' (exit code 0x{0:X})' -f $p.ExitCode } elseif ($crashed) { ', but it crashed (Windows'' Application log)' } elseif (-not $own) { ', but not on the .NET beside it (coreclr.dll: ' + $(if ($runtime) { $runtime } else { 'not loaded' }) + ')' } else { ', on the .NET beside it' })$(if (-not $up) { Get-OtherCopiesNote 'PuddleJumper.App' $already })"
             if ($up) { try { $p.Kill() } catch { } }
         }
         foreach ($helper in @('PuddleJumper.Elevated.Helper.exe', 'PuddleJumper.Elevated.exe' | ForEach-Object { Join-Path $out $_ } | Where-Object { Test-Path -LiteralPath $_ })) {
@@ -356,14 +375,14 @@ if ($Pack) {
         Say $packed ('pack and read back: ' + $(if ($packed) { ($run | Where-Object { $_ -match 'The release is as the design needs' } | Select-Object -First 1) } else { (($run | Where-Object { $_ -match '^(Problem|Not packed)| error ' } | Select-Object -First 3) -join ' | ') }))
         $out = @(Get-ChildItem -LiteralPath (Join-Path $tmp 'releases') -File -ErrorAction SilentlyContinue)
         if ($packed) {
-            $setup = $out | Where-Object { $_.Name -like 'PuddleJumperSetup-*.exe' } | Select-Object -First 1   # the version is in the name (sgc-labs/PuddleJumper#87)
+            $setup = $out | Where-Object { $_.Name -like 'PuddleJumperSetup-*.exe' } | Select-Object -First 1   # the version is in the name
             Say ($out.Count -eq 1 -and $setup) ('installer: ' + $(if ($setup) { "$($setup.Name), $([math]::Round($setup.Length / 1MB, 1)) MB, the only file in the release folder" } else { 'no setup program' }))
         }
     }
     if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
-# 3d. the pass stamp (sgc-labs/Chappaai#322): only a run of everything, on a tree nothing changed in, says "this commit passed"
+# 3d. the pass stamp: only a run of everything, on a tree nothing changed in, says "this commit passed"
 $stamp = Save-PassStamp $common @{ Ps = $Ps.IsPresent; Publish = $Publish.IsPresent; NeedPs = $needs.NeedPs; NeedPublish = $needs.NeedPublish; Pack = $Pack.IsPresent; EmulateAll = $EmulateAll.IsPresent; Quick = $Quick.IsPresent; NoSmoke = $NoSmoke.IsPresent; Repo = $repo } $fail $treeAtStart (Get-TreeState $repo) $startedAt $counts
 if ($stamp) { Write-Host "STAMP  pass stamp written: $stamp" } else { Write-Host "NOTE  no pass stamp written: $script:StampRefusal" }
 Exit-CheckLock $lock $common

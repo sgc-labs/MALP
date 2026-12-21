@@ -26,6 +26,7 @@
 !/tests/Run-Hidden.ps1
 !/tests/Sgc-CheckGate.ps1
 !/tests/Test-PushGate.ps1
+!/tests/Test-AuditAttestation.ps1
 !/tests/MALP.App.Tests/
 !/tests/MALP.App.Tests/**
 

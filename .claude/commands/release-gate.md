@@ -7,10 +7,13 @@ Run the pre-release gate for `$ARGUMENTS` on this repository, exactly as `AGENTS
 
 1. **Verify.** List every change since the last tag (`git log --oneline <last tag>..HEAD`). Check each user-facing one against `DESIGN_SYSTEM.md`, the official documentation and established reference projects. Fix what does not hold, through the normal check and commit.
 2. **Pictures.** Run `tools/Update-AuditScreens.ps1` where the repository has one. For installer pages, run the virtual-machine capture script, and ask the Product Owner only for a screen no script can capture (a UAC prompt). Commit, so the tree is clean.
-3. **Audit.** Check `agy usage` first, and say so if the cycles left will not fit this week. Then run the release audit, adding nothing to the prompt:
+3. **Audit.** Check `agy usage` first, and say so if the cycles left will not fit. Then run the release audit, adding nothing to the prompt:
    `pwsh -NoProfile -File <sgc-shared>/tools/Invoke-AgyAudit.ps1 -Repo . -Release`
-4. **Fix and audit again.** Check every finding against the code. Fix every `BLOCKER` and `MAJOR`, run the full check, commit, and audit again. The runner allows at most three release audits per release.
-   - When findings are still open after that, or a finding is disputed, stop. Put both sides to the Product Owner. Their sign-off goes in `<report>.approved.md`, in their words, written only from what they said.
+4. **Fix and audit again.** Check every finding against the code. Fix every `BLOCKER` and `MAJOR`, run the full check, commit, and confirm with a verify audit of the change since the full audit:
+   `pwsh -NoProfile -File <sgc-shared>/tools/Invoke-AgyAudit.ps1 -Repo . -Release -Verify`
+   Leave `-Model` out: the runner chooses `gemini-4-neon-high`, or the full audit's own model when the change touches a path `sensitivePaths` names in `docs/audit/release-gate.json` (the security boundary). There it refuses any other `-Model` unless the Product Owner has approved it (`-OwnerApprovedVerifyModel`). The runner refuses a verify past its limit (150 files or 6,000 changed lines) or after a sign-off that does not count: run the full audit again then. The runner allows at most three release audits per release, verifies included.
+   - Before a verify is relied on, the sgc-shared checkout that the Claude Code hook runs `tools/Test-ReleaseHook.ps1` from (the path in the Claude Code settings) must be at a commit with this same gate: the hook runs the `Test-ReleaseGate.ps1` beside it, and an older gate there may refuse a verify that this one takes.
+   - When findings are still open after that, or a finding is disputed, stop and put both sides to the Product Owner. The Product Owner's sign-off goes in `<report>.approved.md`, recorded word for word as given and written from nothing else.
    - The gate reads that file line by line. Beside their words it must hold these, each on a line of its own that starts at the left margin, outside any code block or HTML comment:
      - `Report SHA-256: <the report file's SHA-256>`, once (`(Get-FileHash -LiteralPath <report>.md).Hash` gives it);
      - `Signed off: MAJOR <number>` (or `BLOCKER <number>`) for each finding they accept, by the severity and number the report heads it with.

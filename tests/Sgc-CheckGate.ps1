@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 SGC Labs contributors
-# Sgc-CheckGate.ps1 - the pieces of tests\check.ps1 that make "nothing reaches main unless the full check passed on that commit" (issue sgc-labs/Chappaai#322), as
+# Sgc-CheckGate.ps1 - the pieces of tests\check.ps1 that make "nothing reaches main unless the full check passed on that commit", as
 # functions check.ps1 dot-sources and tests\Test-PushGate.ps1 tests. Windows PowerShell 5.1. Nothing here runs by itself.
 # The stamp is the file <git common dir>\sgc-check\passed\<full commit id>; .githooks\pre-push looks for it, so a pass in any worktree counts for that commit.
 
@@ -17,16 +17,31 @@ function Get-TreeState([string]$Repo) {
     return [pscustomobject]@{ Head = $head.Trim(); Dirty = $dirty }
 }
 
-# the switches a full run needs in this repository: -Ps only where tests\Test-Chappaai.ps1 is, -Publish only where Puddle Jumper is (sgc-shared#8: after the
-# split, a repository with neither must still be able to stamp). $Switches says it with NeedPs and NeedPublish; when it does not, both are needed
+# the switches a full run needs in this repository: -Ps only where git tracks a PowerShell file, -Publish only where Puddle Jumper is (a repository
+# with neither must still be able to stamp). $Switches says it with NeedPs and NeedPublish; when it does not, both are needed
 function Get-NeededSwitches($Switches) {
     @(@('Ps', 'Publish') | Where-Object { -not $Switches.ContainsKey('Need' + $_) -or $Switches['Need' + $_] })
 }
 
-# which app steps this repository has: NeedPs where tests\Test-Chappaai.ps1 is, NeedPublish where Puddle Jumper is. check.ps1 uses it both to say SKIP (not FAIL) for a
-# step whose app is elsewhere (sgc-shared#32) and to tell Save-PassStamp what a full run needs, so the two always agree
+# the PowerShell files git tracks in this repository (scripts, modules and data files), as full paths; a submodule's files are its own repository's
+function Get-PowerShellFiles([string]$Repo) {
+    $names = @(& git -C $Repo -c core.quotepath=off ls-files -- '*.ps1' '*.psm1' '*.psd1' 2>$null | ForEach-Object { [string]$_ } | Where-Object { $_ })
+    @($names | ForEach-Object { Join-Path $Repo ($_ -replace '/', '\') } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf })
+}
+
+# parses each file with the parser of the PowerShell running this (Windows PowerShell 5.1 under check.ps1) and returns one line per error, '<file>:<line>: <message>'
+function Get-PowerShellParseErrors([string]$Repo, [string[]]$Files) {
+    foreach ($f in $Files) {
+        $tokens = $null; $errors = $null
+        [void][Management.Automation.Language.Parser]::ParseFile($f, [ref]$tokens, [ref]$errors)
+        foreach ($e in @($errors)) { '{0}:{1}: {2}' -f $f.Substring($Repo.TrimEnd('\').Length + 1), $e.Extent.StartLineNumber, $e.Message }
+    }
+}
+
+# which steps this repository has: NeedPs where git tracks a PowerShell file (every repository of the family: its check and its tools), NeedPublish where Puddle Jumper
+# is. check.ps1 uses it both to say SKIP (not FAIL) for a step with nothing to run and to tell Save-PassStamp what a full run needs, so the two always agree
 function Get-RepoNeeds([string]$Repo) {
-    return @{ NeedPs = (Test-Path -LiteralPath (Join-Path $Repo 'tests\Test-Chappaai.ps1')); NeedPublish = (Test-Path -LiteralPath (Join-Path $Repo 'src\PuddleJumper.App')) }
+    return @{ NeedPs = (@(Get-PowerShellFiles $Repo).Count -gt 0); NeedPublish = (Test-Path -LiteralPath (Join-Path $Repo 'src\PuddleJumper.App')) }
 }
 
 # says why a pass stamp must not be written, or '' when it may be
@@ -92,4 +107,23 @@ function Exit-CheckLock($Mutex, [string]$Common) {
     if ($holderFile) { Remove-Item -LiteralPath $holderFile -Force -ErrorAction SilentlyContinue }
     try { $Mutex.ReleaseMutex() } catch { }
     $Mutex.Dispose()
+}
+
+# The copies of a program (by process name) already running in this sign-in session, other than the ones in $Except. Puddle Jumper allows one copy per account, so a copy
+# started while another is up hands over to it and exits by itself with code 0 (sgc-labs/PuddleJumper#197); the smoke run reads this before it starts its own.
+function Get-OtherCopiesRunning([string]$ProcessName, [int[]]$Except = @()) {
+    $session = (Get-Process -Id $PID).SessionId
+    @(Get-Process -Name $ProcessName -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session -and $Except -notcontains $_.Id } | ForEach-Object {
+        $path = ''
+        try { $path = $_.Path } catch { }
+        [pscustomobject]@{ Id = $_.Id; Path = $path }
+    })
+}
+
+# What to add to a failed smoke run's line when copies were running before it started: empty when there were none.
+function Get-OtherCopiesNote([string]$App, $Copies) {
+    $list = @($Copies)
+    if (-not $list.Count) { return '' }
+    $who = ($list | ForEach-Object { "pid $($_.Id)" + $(if ($_.Path) { " at $($_.Path)" }) }) -join '; '
+    " - another copy of $App was already running in this sign-in session ($who), and a second copy hands over to it and exits by itself: close it and run the check again"
 }

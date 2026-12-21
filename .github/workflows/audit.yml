@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 SGC Labs contributors
+# The server-side half of the pre-release gate (AGENTS.md section 7).
+# A repository ruleset on release tags ("release tags: only on an audited commit") requires a passing `audit` check from GitHub Actions on the tagged
+# commit. In this repository only this workflow makes that check. It runs only on a push to a branch named attest/<audited commit>-<verdict>, which
+# tools/Start-ReleaseAttestation.ps1 makes after the local gate (tools/Test-ReleaseGate.ps1) has passed on the developer's PC: it is never run by a push
+# to main or by a pull request, so an ordinary commit has no `audit` check and cannot be tagged.
+# Its limit: anyone who may push to this repository can make such a branch by hand, and so this check, without the local gate having passed. It catches
+# mistakes; it is no proof against somebody with push rights, unless a repository rule also limits who may make attest/** branches.
+# Why a push and not a hand-started run (workflow_dispatch): tried on a throwaway repository, a workflow_dispatch check was not accepted by the
+# tag rule ("Required status check "audit" is expected"), while the same job started by a push was; the check belongs to the commit the push names.
+# It cannot see the audit (the records stay on the PC, on purpose). It re-checks what the repository can show: the commit is the one pushed, the audited
+# commit named by the branch is that commit or an ancestor, only version lines changed since, and the verdict is PASS or SIGNED-OFF (tools/Test-AuditAttestation.ps1).
+# The branch name reaches the script through the job's environment, never pasted into a script, and is matched against a strict pattern first.
+# Every action is pinned to a full commit, and the token can only read.
+# This file is the same in every repository of the family (tools/Sync-Shared.ps1 keeps the copies equal); an app has the library as lib/sgc-shared.
+
+name: Audit
+
+on:
+  push:
+    branches:
+      - 'attest/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: audit
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the whole history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch the shared library (lib/sgc-shared, read only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f .gitmodules ]; then git submodule update --init --recursive; fi
+
+      - name: Check the commit against the audited commit
+        shell: pwsh
+        env:
+          PUSHED_COMMIT: ${{ github.sha }}
+          PUSHED_BRANCH: ${{ github.ref_name }}
+        run: |
+          if ($env:PUSHED_BRANCH -cnotmatch '^attest/([0-9a-f]{40})-(PASS|SIGNED-OFF)$') { Write-Host 'The branch name is not attest/<40 hex digits>-PASS or -SIGNED-OFF.'; exit 1 }
+          $audited = $Matches[1]
+          $verdict = $Matches[2]
+          $script = @('tools/Test-AuditAttestation.ps1', 'lib/sgc-shared/tools/Test-AuditAttestation.ps1') | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $script) { Write-Host 'tools/Test-AuditAttestation.ps1 is missing.'; exit 1 }
+          & $script -Repo . -Commit $env:PUSHED_COMMIT -Audited $audited -Verdict $verdict
+          exit $LASTEXITCODE

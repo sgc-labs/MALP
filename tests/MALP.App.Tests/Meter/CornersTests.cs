@@ -28,8 +28,8 @@ public class CornersTests
     [Trait("Tier", "Window")]
     public void TheMeterGoesToTheCornerOfItsScreenInPhysicalPixels() => Sta.Run(() =>
     {
-        MeterWindow window = new(static () => false);
-        Looks.ShowOutOfSight(window);
+        MeterWindow window = new(static () => false) { WindowStartupLocation = WindowStartupLocation.Manual, Left = 100, Top = 100 };
+        window.ShowQuietly();   // as MALP shows it: a corner chosen before that is kept until then
         window.MoveTo(Corner.BottomRight);
 
         double scale = System.Windows.Media.VisualTreeHelper.GetDpi(window).DpiScaleX;

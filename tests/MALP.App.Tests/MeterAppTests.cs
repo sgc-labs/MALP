@@ -354,15 +354,68 @@ public sealed class MeterAppTests : IDisposable
 
         malp.Settings.WelcomeShown = false;
         malp.App.Greet();
+        malp.App.Welcome!.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, new RepeatButton()));   // the arrow of a scroll bar
+        Assert.NotNull(malp.App.Welcome);
+        malp.App.Welcome!.Close();
+
+        malp.Settings.WelcomeShown = false;
+        malp.App.Greet();
         Assert.NotNull(malp.App.Welcome);
         malp.App.Dispose();
         Assert.Null(malp.App.Welcome);
     });
 
-    [Fact]
-    public void TheWelcomeIsDrawn() => Pictures.Draw("welcome", ["note"], static (_, mode, draw) =>
+    /// <summary>The meter opens behind other windows, where the note would speak of something out of sight. A click on the icon hides one in front, and brings forward one behind.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheWelcomeBringsTheMeterForward(bool closed) => Sta.Run(() =>
     {
-        ConfirmWindow note = ConfirmWindow.Notice("MALP", MeterApp.WelcomeTitle, MeterApp.WelcomeText, null);
+        using Running malp = new(_folder);
+        malp.App.Start();
+        malp.App.Greet();
+        if (closed)
+        {
+            malp.App.OpenSettings();
+            malp.App.Settings!.AOnTop.IsChecked = true;
+            malp.App.Settings!.AOnTop.IsChecked = false;   // sends it behind again
+            malp.App.Welcome!.Close();
+        }
+        malp.App.SwitchMeter();
+        Assert.False(malp.Settings.ShowMeter);
+    });
+
+    [Fact]
+    public void AMeterHiddenWhileTheWelcomeIsOpenStaysHidden() => Sta.Run(() =>
+    {
+        using Running malp = new(_folder);
+        malp.App.Start();
+        malp.App.Greet();
+        malp.App.HideMeter();
+        malp.App.Welcome!.Close();
+        Assert.False(malp.Settings.ShowMeter);
+        Assert.True(Sta.Until(() => !malp.App.Window.IsVisible));
+    });
+
+    [Fact]
+    public void TheWelcomeNamesNoCornerWhenTheMeterHasAPlaceOfItsOwn() => Sta.Run(() =>
+    {
+        using (Running first = new(_folder))
+        {
+            first.App.Start();
+            Looks.Settle(first.App.Window);
+            first.App.Window.MoveTo(Corner.TopLeft);
+        }
+        using Running next = new(_folder);
+        next.App.Start();
+        next.App.Greet();
+        Assert.Equal(MeterApp.WelcomeTextMoved, next.App.Welcome!.Copy.Line);
+    });
+
+    [Fact]
+    public void TheWelcomeIsDrawn() => Pictures.Draw("welcome", ["note", "note-moved"], static (state, mode, draw) =>
+    {
+        ConfirmWindow note = ConfirmWindow.Notice("MALP", MeterApp.WelcomeTitle, state == "note" ? MeterApp.WelcomeText : MeterApp.WelcomeTextMoved, null);
         BrandTheme.Use(note, mode);
         Looks.ShowOutOfSight(note);
         draw(note);

@@ -21,7 +21,8 @@ internal sealed class MeterApp : IDisposable
 {
     internal const string ShortcutTaken = "Another app was using Ctrl+Alt+Shift+M when MALP started";
     internal const string WelcomeTitle = "Welcome to MALP";
-    internal const string WelcomeText = "MALP shows your internet speed at the bottom right of your screen. Right-click it for the menu.";
+    internal const string WelcomeText = "Right-click the meter at the bottom right for its menu.";
+    internal const string WelcomeTextMoved = "Right-click the meter for its menu.";
     internal const string SettingsUnread = "MALP could not read its settings file. Changes are not saved.";
 
     private static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(1);
@@ -86,6 +87,7 @@ internal sealed class MeterApp : IDisposable
 
     /// <summary>
     /// The first-run note, once ever. It waits for the next start when it would come over something else, and it is not a dialog: that would switch off the meter it speaks of.
+    /// The meter comes to the front with it, and again when it closes, because other windows may cover its place.
     /// </summary>
     public void Greet()
     {
@@ -93,10 +95,18 @@ internal sealed class MeterApp : IDisposable
             || FullScreenAside.MonitorTaken(_screens.Front(), Environment.ProcessId) is not null) { return; }
         _settings.WelcomeShown = true;
         _ = _settings.Save();
-        Welcome = ConfirmWindow.Notice("MALP", WelcomeTitle, WelcomeText, null);
+        _presence.Show();
+        Welcome = ConfirmWindow.Notice("MALP", WelcomeTitle, Window.HadNoPlace ? WelcomeText : WelcomeTextMoved, null);
         Welcome.ShowInTaskbar = true;   // it has no window to stay in front of
-        Welcome.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((_, _) => Welcome?.Close()));   // its button closes a dialog only
-        Welcome.Closed += (_, _) => Welcome = null;
+        Welcome.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((_, e) =>
+        {
+            if (e.OriginalSource is Button) { Welcome?.Close(); }   // its button closes a dialog only; a scroll bar is made of buttons of another kind
+        }));
+        Welcome.Closed += (_, _) =>
+        {
+            Welcome = null;
+            if (!_ended && _settings.ShowMeter) { _presence.Show(); }
+        };
         Welcome.Show();
     }
 

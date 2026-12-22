@@ -228,6 +228,9 @@ internal sealed partial class MeterWindow : Window, IMeterView
         OpenMenu(atPointer: e.CursorLeft >= 0);   // -1 from the keyboard
     }
 
+    /// <summary>Whether it went to the bottom right of the main screen when it was first shown, because no place was saved.</summary>
+    public bool HadNoPlace { get; private set; }
+
     /// <summary>Whether the menu is open.</summary>
     public bool MenuIsOpen => ContextMenu is { IsOpen: true };
 
@@ -248,7 +251,11 @@ internal sealed partial class MeterWindow : Window, IMeterView
             Corners.KeepInside(Handle);   // the screens may have changed while it was hidden
             return;
         }
-        if (!placed) { Corners.ToMainScreen(Handle); }
+        if (!placed)
+        {
+            HadNoPlace = _corner is null;
+            Corners.ToMainScreen(Handle);
+        }
         Place(_corner ?? Corner.BottomRight);
         _corner = null;
     }

@@ -61,8 +61,11 @@ internal sealed class MeterPresence(IMeterView view, WindowLayer layer, FullScre
     /// <summary>The widget has lost the keyboard, and Windows has settled which window is in front.</summary>
     public void FrontChanged() => layer.Check();
 
-    /// <summary>The person changed how the widget sits among other windows.</summary>
-    public void KeepOnTopChanged() => layer.Set(settings.KeepOnTop);
+    /// <summary>The person changed a setting. Only one that says how the widget sits among other windows moves it.</summary>
+    public void SettingsChanged()
+    {
+        if (layer.KeepOnTop != settings.KeepOnTop) { layer.Set(settings.KeepOnTop); }
+    }
 
     /// <summary>Once a sample.</summary>
     public void Check()

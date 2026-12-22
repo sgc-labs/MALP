@@ -26,7 +26,6 @@ internal sealed class MeterSettings
     ];
 
     private readonly SettingsStore _store;
-    private bool _notRead;
 
     /// <param name="dataFolder">MALP's data folder.</param>
     /// <param name="logError">Told where and why when a save fails.</param>
@@ -39,8 +38,11 @@ internal sealed class MeterSettings
     /// <summary>Each key and its default, in the order written.</summary>
     internal static IReadOnlyList<KeyValuePair<string, object>> Defaults => s_defaults;
 
-    /// <summary>What is wrong with a settings file that will not parse, or ''. While it is set, nothing is saved over the file.</summary>
-    public string Unreadable => _store.Unreadable;
+    /// <summary>What was wrong with a settings file that <see cref="Load"/> could not read, or ''. While it is set, nothing is saved over the file.</summary>
+    public string Unreadable { get; private set; } = "";
+
+    /// <summary>Whether the last <see cref="Save"/> failed, so that what is held here is not in the file.</summary>
+    public bool Unsaved { get; private set; }
 
     /// <summary>The unit rates are shown in: one of <see cref="Units"/>.</summary>
     public string Unit { get => Text("Unit"); set => _store["Unit"] = value; }
@@ -73,7 +75,7 @@ internal sealed class MeterSettings
     public void Load()
     {
         _store.Load();
-        _notRead = Unreadable.Length > 0;
+        Unreadable = _store.Unreadable;
         Repair();
     }
 
@@ -81,7 +83,11 @@ internal sealed class MeterSettings
     /// Writes the file. False when it could not be written, or when the file there will not parse. False too, until the next <see cref="Load"/>, when the last one could not
     /// read the file: it may have been put right since, and the values held here are not its values.
     /// </summary>
-    public bool Save() => !_notRead && _store.Save();
+    public bool Save()
+    {
+        Unsaved = Unreadable.Length > 0 || !_store.Save();
+        return !Unsaved;
+    }
 
     private void Repair()
     {

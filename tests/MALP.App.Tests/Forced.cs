@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 SGC Labs contributors
 using System.Reflection;
+using System.Windows;
 using Sgc.Shell;
 using Sgc.Shell.Design;
 
@@ -21,6 +22,10 @@ internal static class Forced
     /// <summary>The file windows' places are kept in.</summary>
     internal static IDisposable Places(string path) =>
         (IDisposable)typeof(Placement).GetMethod("UseFile", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [path, null])!;
+
+    /// <summary>Records what a screen reader is told.</summary>
+    internal static IDisposable Told(List<UIElement> into) =>
+        (IDisposable)typeof(LiveRegion).GetMethod("Watch", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [into])!;
 
     private static IDisposable Held(Type of, object value) =>
         (IDisposable)of.GetMethod("Force", BindingFlags.Static | BindingFlags.NonPublic, [value.GetType()])!.Invoke(null, [value])!;

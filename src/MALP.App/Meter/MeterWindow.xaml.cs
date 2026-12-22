@@ -36,6 +36,7 @@ internal sealed partial class MeterWindow : Window, IMeterView
     private string _widestUnit = "";
     private bool _stale, _shownOnce;
     private int _fade;
+    private Corner? _corner;
     private IDisposable? _seen;
 
     /// <summary>The meter, empty until a face comes.</summary>
@@ -171,8 +172,13 @@ internal sealed partial class MeterWindow : Window, IMeterView
         menu.IsOpen = true;
     }
 
-    /// <summary>Moves the meter to a corner of the screen it is on.</summary>
+    /// <summary>Moves the meter to a corner of the screen it is on. One that has not been shown yet has no size, and goes there when it is.</summary>
     public void MoveTo(Corner corner)
+    {
+        if (_shownOnce) { Place(corner); } else { _corner = corner; }
+    }
+
+    private void Place(Corner corner)
     {
         UpdateLayout();
         Corners.Move(Handle, System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleX, corner);
@@ -237,13 +243,14 @@ internal sealed partial class MeterWindow : Window, IMeterView
         bool placed = WindowStartupLocation == WindowStartupLocation.Manual;
         WindowStartupLocation = WindowStartupLocation.Manual;
         Show();
-        if (placed)
+        if (placed && _corner is null)
         {
             Corners.KeepInside(Handle);   // the screens may have changed while it was hidden
             return;
         }
-        Corners.ToMainScreen(Handle);
-        MoveTo(Corner.BottomRight);
+        if (!placed) { Corners.ToMainScreen(Handle); }
+        Place(_corner ?? Corner.BottomRight);
+        _corner = null;
     }
 
     private void FadeIn()

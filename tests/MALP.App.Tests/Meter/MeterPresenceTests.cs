@@ -126,8 +126,25 @@ public sealed class MeterPresenceTests : IDisposable
         _presence.Check();
         Assert.True(_desktop.Held);
         _settings.KeepOnTop = true;
-        _presence.KeepOnTopChanged();
+        _presence.SettingsChanged();
         Assert.False(_desktop.Held);
+    }
+
+    /// <summary>Another unit chosen while the meter is in front must not send it behind the other windows.</summary>
+    [Fact]
+    public void OnlyTheSettingForItMovesTheWidgetAmongTheWindows()
+    {
+        _presence.Start();
+        _presence.Show();
+        _settings.Unit = "MB/s";
+        _presence.SettingsChanged();
+        Assert.False(_desktop.Held);
+
+        _settings.KeepOnTop = true;
+        _presence.SettingsChanged();
+        _settings.KeepOnTop = false;
+        _presence.SettingsChanged();
+        Assert.True(_desktop.Held);
     }
 
     private void OnTopWithAFilm()

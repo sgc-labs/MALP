@@ -120,7 +120,7 @@ public sealed class SettingsWindowTests : IDisposable
         Assert.Equal("Busiest (automatic)|Ethernet|Wi-Fi|Not connected*", Menu(open.Window.AAdapter));
 
         open.Adapters = [.. s_adapters, new("three", "Work_VPN", true)];
-        open.Window.RefreshAdapters();
+        open.Window.Refresh();
         Assert.Equal("Work_VPN", open.Window.AAdapter.Words);
         Assert.Equal("Busiest (automatic)|Ethernet|Wi-Fi|Work_VPN*", Menu(open.Window.AAdapter));
     });
@@ -145,6 +145,8 @@ public sealed class SettingsWindowTests : IDisposable
     [Fact]
     public void AChangeThatCannotBeSavedIsSaidUntilOneIs() => Sta.Run(() =>
     {
+        List<UIElement> told = [];
+        using IDisposable watch = Forced.Told(told);
         using Open open = new(_folder);
         open.Window.ASeparate.IsChecked = true;
         Assert.Equal(Visibility.Collapsed, open.Window.ANotSaved.Visibility);
@@ -153,9 +155,49 @@ public sealed class SettingsWindowTests : IDisposable
             open.Window.ASeparate.IsChecked = false;
             Assert.Equal((Visibility.Visible, SettingsWindow.NotSaved), (open.Window.ANotSaved.Visibility, open.Window.ANotSavedText.Text));
             Assert.False(open.Settings.SeparateScales);
+            open.Window.ASeparate.IsChecked = true;
+            Assert.Equal(1, told.Count(said => said == open.Window.ANotSavedText));   // once, however many choices follow
         }
-        open.Window.ASeparate.IsChecked = true;
+        open.Window.ASeparate.IsChecked = false;
         Assert.Equal(Visibility.Collapsed, open.Window.ANotSaved.Visibility);
+
+        using (new FileStream(PrivacySwitch.SettingsPath(_folder), FileMode.Open, FileAccess.Read, FileShare.None)) { open.Window.ASeparate.IsChecked = true; }
+        Assert.Equal(2, told.Count(said => said == open.Window.ANotSavedText));   // the same words again are still told
+    });
+
+    /// <summary>Hiding and showing the meter saves the settings too, with this window open or shut.</summary>
+    [Fact]
+    public void WhetherTheChoicesAreSavedStaysTrueWhenSomethingElseSaves() => Sta.Run(() =>
+    {
+        Assert.True(new MeterSettings(_folder).Save());
+        using Open open = new(_folder, settings =>
+        {
+            using FileStream held = new(PrivacySwitch.SettingsPath(_folder), FileMode.Open, FileAccess.Read, FileShare.None);
+            Assert.False(settings.Save());
+        });
+        Assert.Equal((Visibility.Visible, SettingsWindow.NotSaved), (open.Window.ANotSaved.Visibility, open.Window.ANotSavedText.Text));
+        Assert.True(open.Settings.Save());
+        open.Window.Refresh();
+        Assert.Equal(Visibility.Collapsed, open.Window.ANotSaved.Visibility);
+    });
+
+    [Fact]
+    public void AChoiceIsMadeInTheMenuThatTheDownKeyOpens() => Sta.Run(() =>
+    {
+        using Open open = new(_folder);
+        ChoiceButton button = open.Window.AUnit;
+        _ = button.Focus();
+        _ = Looks.Press(open.Window, Key.Down);
+        MenuItem[] items = [.. button.Menu!.Items.OfType<MenuItem>()];
+        Assert.Equal(button.Choices().Select(static c => (c.Words, c.Chosen == true)), items.Select(static item => ((string)item.Header, item.IsChecked)));
+        items[^1].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Assert.Equal(("KB/s", "KB/s"), (open.Settings.Unit, button.Words));
+
+        button.Menu.IsOpen = false;
+        Assert.True(Sta.Until(() => button.Menu is null));
+        open.Window.ACorner.Open();
+        Assert.All(open.Window.ACorner.Menu!.Items.OfType<MenuItem>(), static item => Assert.False(item.IsCheckable));
+        open.Window.ACorner.Menu.IsOpen = false;
     });
 
     [Fact]

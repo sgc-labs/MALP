@@ -125,7 +125,7 @@ internal sealed class MeterApp : IDisposable
         Window.Show(new MeterFace(reading, down, up, _settings.Unit, _settings.SeparateScales));
         if (_alert.Sample(reading.Down, reading.Up, _settings.AlertBytesPerSecond, Window.IsVisible, _clock.Elapsed)) { Window.FlashNow(); }
         _presence.Check();
-        Settings?.RefreshAdapters();
+        Settings?.Refresh();
         _iconTurn = !_iconTurn;   // the icon's words change once a second
         if (_iconTurn) { Tray?.Show(reading.Connected, down, up); }
     }
@@ -150,14 +150,14 @@ internal sealed class MeterApp : IDisposable
             _down.Reset();
             _up.Reset();
         }
-        _presence.KeepOnTopChanged();
+        _presence.SettingsChanged();
         Draw();
     }
 
-    // the meter again with the reading it has
+    // the meter again with the reading it has, which has already counted towards the next unit
     private void Draw()
     {
-        RateShow Figure(RateFigure figure, double? rate) => rate is { } now ? figure.Read(now, _settings.Unit) : figure.ReadAll([], _settings.Unit);
+        RateShow Figure(RateFigure figure, double? rate) => rate is { } now ? figure.Read(now, _settings.Unit, seconds: 0) : figure.ReadAll([], _settings.Unit);
         Window.Show(new MeterFace(_reading, Figure(_down, _reading?.Down), Figure(_up, _reading?.Up), _settings.Unit, _settings.SeparateScales));
     }
 

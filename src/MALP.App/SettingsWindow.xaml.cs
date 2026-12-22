@@ -60,7 +60,7 @@ internal sealed partial class SettingsWindow : Window
         ];
         Fill();
         FillCustom();
-        if (settings.Unreadable.Length > 0) { SayNotSaved(MeterApp.SettingsUnread); }
+        SayWhetherSaved();
 
         Follow(ASeparate, on => _settings.SeparateScales = on);
         Follow(AOnTop, on => _settings.KeepOnTop = on);
@@ -73,10 +73,11 @@ internal sealed partial class SettingsWindow : Window
     /// <summary>The theme or high contrast changed.</summary>
     public void RefreshLook() => BrandWindow.ColourTitleBar(this, hideTitle: false);
 
-    /// <summary>An adapter may have come or gone.</summary>
-    public void RefreshAdapters()
+    /// <summary>An adapter may have come or gone, and hiding or showing the meter saves the settings too.</summary>
+    public void Refresh()
     {
         if (!ReferenceEquals(_listed, _adapters())) { FillAdapter(); }
+        SayWhetherSaved();
     }
 
     private void Fill()
@@ -194,17 +195,19 @@ internal sealed partial class SettingsWindow : Window
 
     private void Changed()
     {
-        bool saved = _settings.Save();
+        _ = _settings.Save();
         Fill();
         _changed();
-        if (saved) { ANotSaved.Visibility = Visibility.Collapsed; }
-        else if (ANotSaved.Visibility != Visibility.Visible) { SayNotSaved(NotSaved); }
+        SayWhetherSaved();
     }
 
-    private void SayNotSaved(string sentence)
+    private void SayWhetherSaved()
     {
-        ANotSaved.Visibility = Visibility.Visible;
-        LiveRegion.Say(ANotSavedText, sentence);
+        bool unread = _settings.Unreadable.Length > 0, wrong = unread || _settings.Unsaved, opening = wrong && ANotSaved.Visibility != Visibility.Visible;
+        ANotSaved.Visibility = wrong ? Visibility.Visible : Visibility.Collapsed;   // shown before it is said, as the wrong number is
+        if (!opening) { return; }
+        ANotSaved.UpdateLayout();
+        LiveRegion.Say(ANotSavedText, unread ? MeterApp.SettingsUnread : NotSaved, always: true);
     }
 
     private bool IsOffered(double level) => SpeedAlert.Choices(_settings.Unit).Any(c => IsSame(c.BytesPerSecond, level));

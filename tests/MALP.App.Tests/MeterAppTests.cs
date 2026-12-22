@@ -224,6 +224,67 @@ public sealed class MeterAppTests : IDisposable
         Assert.Null(malp.App.Settings);
     });
 
+    /// <summary>The number is worked out from what is moving now and what has moved for some seconds, so a choice that counted as another reading would change the unit early.</summary>
+    [Fact]
+    public void ChoicesDoNotCountAsReadings() => Sta.Run(() =>
+    {
+        using Running malp = new(_folder);
+        malp.App.Start();
+        malp.App.Take(Reading(1e6, 0));
+        malp.App.Take(Reading(1e3, 0));
+        string unit = malp.App.Window.DownUnit.Text;
+        Assert.Equal("Mbps", unit);
+        malp.App.OpenSettings();
+        for (int i = 0; i < 40; i++) { malp.App.Settings!.ASeparate.IsChecked = i % 2 == 0; }
+        Assert.Equal(unit, malp.App.Window.DownUnit.Text);
+    });
+
+    [Fact]
+    public void TheAdapterChosenIsTheOneMeasured() => Sta.Run(() =>
+    {
+        using Running malp = new(_folder, counters: new TwoAdapters());
+        malp.App.Start();
+        malp.App.OpenSettings();
+        Assert.True(Sta.Until(() => malp.App.Settings!.AAdapter.Words == SettingsWindow.Busiest && malp.App.Window.AdapterText.Text == "Ethernet"));
+        Assert.Single(malp.App.Settings!.AAdapter.Choices(), static c => c.Words == "Wi-Fi").Choose();
+        Assert.True(Sta.Until(() => malp.App.Window.AdapterText.Text == "Wi-Fi"));
+    });
+
+    [Fact]
+    public void AnAdapterThatComesIsOfferedWhileSettingsAreOpen() => Sta.Run(() =>
+    {
+        using Running malp = new(_folder, static settings => settings.Adapter = "two", new TwoAdapters());
+        malp.App.OpenSettings();
+        Assert.Equal(SettingsWindow.NotConnected, malp.App.Settings!.AAdapter.Words);
+        malp.App.Start();
+        Assert.True(Sta.Until(() => malp.App.Settings!.AAdapter.Words == "Wi-Fi"));
+    });
+
+    /// <summary>It has no size before it is first shown, so the corner waits for that.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ACornerChosenWhileTheMeterIsHiddenIsWhereItAppears(bool placed) => Sta.Run(() =>
+    {
+        if (placed)
+        {
+            using Running before = new(_folder);
+            before.App.Start();
+            Looks.Settle(before.App.Window);
+            before.App.HideMeter();
+        }
+        using Running malp = new(_folder, static settings => settings.ShowMeter = false);
+        malp.App.Start();
+        malp.App.OpenSettings();
+        Assert.Single(malp.App.Settings!.ACorner.Choices(), static c => c.Words == "Top left").Choose();
+        malp.App.ShowMeter();
+        Looks.Settle(malp.App.Window);
+
+        ScreenArea work = WindowsScreens.WorkArea(malp.App.Window.Handle)!.Value, area = WindowsScreens.AreaOf(malp.App.Window.Handle)!.Value;
+        int gap = (int)Math.Round(Corners.Gap * System.Windows.Media.VisualTreeHelper.GetDpi(malp.App.Window).DpiScaleX);
+        Assert.Equal((work.Left + gap, work.Top + gap), (area.Left, area.Top));
+    });
+
     private static void Choose(ContextMenu menu, string words) =>
         menu.Items.OfType<MenuItem>().Single(item => (string)item.Header == words).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
 
@@ -235,7 +296,7 @@ public sealed class MeterAppTests : IDisposable
         private readonly IDisposable _places, _still, _theme;
         private readonly MeterTray _tray;
 
-        public Running(string folder, Action<MeterSettings>? set = null)
+        public Running(string folder, Action<MeterSettings>? set = null, IAdapterCounters? counters = null)
         {
             (_places, _still, _theme) = (Forced.Places(Path.Combine(folder, "windows.json")), Forced.Still(true), Forced.Theme(BrandMode.Light));
             Settings = new MeterSettings(folder);
@@ -244,7 +305,7 @@ public sealed class MeterAppTests : IDisposable
             MeterWindow window = new(static () => false);
             BrandTheme.Use(window, BrandMode.Light);
             window.Resources["Brand.ChartSecond"] = System.Windows.Media.Brushes.OrangeRed;
-            App = new MeterApp(Settings, window, new NoAdapters(), new NoScreens(), static (_, _) => { });
+            App = new MeterApp(Settings, window, counters ?? new NoAdapters(), new NoScreens(), static (_, _) => { });
             Host = new MeterHost(App);
             Host.Closing += OnClosing;
             App.Tray = _tray = new MeterTray(Icon, App.SwitchMeter, App.ShowMeter, () => App.MakeMenu(App.Close), static () => new TrayLook(false, false, default, default, 16));
@@ -288,6 +349,16 @@ public sealed class MeterAppTests : IDisposable
         public IReadOnlyList<Adapter> List() => [];
 
         public ByteCounts? Read(string id) => null;
+    }
+
+    /// <summary>Two that are up, with the traffic on the first.</summary>
+    private sealed class TwoAdapters : IAdapterCounters
+    {
+        private long _bytes;
+
+        public IReadOnlyList<Adapter> List() => [new("one", "Ethernet", true), new("two", "Wi-Fi", true)];
+
+        public ByteCounts? Read(string id) => id == "one" ? new(_bytes += 1_000_000, 0) : new(0, 0);
     }
 
     private sealed class NoScreens : IScreens

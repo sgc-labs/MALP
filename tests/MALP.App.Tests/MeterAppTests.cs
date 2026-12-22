@@ -397,6 +397,19 @@ public sealed class MeterAppTests : IDisposable
         Assert.True(Sta.Until(() => !malp.App.Window.IsVisible));
     });
 
+    /// <summary>WPF closes every window, the meter first, before it tells MALP that it is ending.</summary>
+    [Fact]
+    public void TheWelcomeCanCloseAfterTheMeter() => Sta.Run(() =>
+    {
+        using Running malp = new(_folder);
+        malp.LeaveClosingToTheShell();
+        malp.App.Start();
+        malp.App.Greet();
+        malp.App.Window.Close();
+        malp.App.Welcome!.Close();
+        Assert.False(malp.App.Window.IsVisible);
+    });
+
     [Fact]
     public void TheWelcomeNamesNoCornerWhenTheMeterHasAPlaceOfItsOwn() => Sta.Run(() =>
     {

@@ -105,7 +105,7 @@ internal sealed class MeterApp : IDisposable
         Welcome.Closed += (_, _) =>
         {
             Welcome = null;
-            if (!_ended && _settings.ShowMeter) { _presence.Show(); }
+            if (!_ended && _settings.ShowMeter && Window.IsVisible) { _presence.Show(); }   // when MALP closes, the meter has gone before the note
         };
         Welcome.Show();
     }

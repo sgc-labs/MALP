@@ -51,7 +51,7 @@ internal enum AsideStep
 /// <param name="screens">Where the windows are.</param>
 internal sealed class FullScreenAside(IScreens screens)
 {
-    /// <summary>The desktop and the taskbars cover a monitor too, and are no app.</summary>
+    /// <summary>The desktop covers a monitor too, and a taskbar can be in front while an app has the screen to itself: neither is an app.</summary>
     private static readonly string[] s_shell = ["Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"];
 
     /// <summary>Whether the widget is out of the way now.</summary>
@@ -69,7 +69,7 @@ internal sealed class FullScreenAside(IScreens screens)
         return hit ? AsideStep.Hide : AsideStep.Return;
     }
 
-    /// <summary>The person showed or hid the widget themself: their choice counts from now on.</summary>
+    /// <summary>The person showed or hid the widget themself. Hidden, it stays hidden; shown, it is in front and stays until they go back to the full-screen app.</summary>
     public void Forget() => Aside = false;
 
     /// <summary>The monitor that a full-screen app has to itself, or null.</summary>

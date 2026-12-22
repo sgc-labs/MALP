@@ -65,6 +65,19 @@ public sealed class FullScreenAsideTests
         Assert.Equal(AsideStep.None, aside.Check(wanted: true, visible: false, Widget));
     }
 
+    [Fact]
+    public void ShownOverAFullScreenAppItStaysUntilTheAppIsInFrontAgain()
+    {
+        Screens screens = new() { Now = s_film };
+        FullScreenAside aside = new(screens);
+        aside.Check(wanted: true, visible: true, Widget);
+        aside.Forget();
+        screens.Now = s_letter with { ProcessId = Environment.ProcessId };   // the widget, brought forward
+        Assert.Equal(AsideStep.None, aside.Check(wanted: true, visible: true, Widget));
+        screens.Now = s_film;
+        Assert.Equal(AsideStep.Hide, aside.Check(wanted: true, visible: true, Widget));
+    }
+
     [Theory]
     [InlineData("Progman")]
     [InlineData("WorkerW")]

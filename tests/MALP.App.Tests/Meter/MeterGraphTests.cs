@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 SGC Labs contributors
+using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
@@ -69,7 +70,7 @@ public class MeterGraphTests
         MeterGraph graph = Graph();
         graph.Show(Flat(rate), Flat(0), unit, separate: false);
 
-        Assert.Equal([label], graph.ScaleLabels);
+        Assert.Equal([label.Replace(".", CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator, StringComparison.Ordinal)], graph.ScaleLabels);
         Assert.Equal(ceiling, graph.DownCeiling, ceiling * 1e-9);
     });
 
@@ -117,7 +118,7 @@ public class MeterGraphTests
         Assert.True(Gaps(high, IsRed) > 10);
         Assert.Equal(0, Gaps(high, IsBlue));
         Assert.Contains(plain.Of(IsTint), _ => true);
-        // what a line's own soft edge leaves is within two pixels of it
+        // what a line's own soft edge leaves is within a few pixels of it
         double down = Middle(high, IsBlue), up = Middle(high, IsRed);
         Assert.DoesNotContain(high.Of(IsTint), p => Math.Abs(p.Y - down) > 6 && Math.Abs(p.Y - up) > 6);
     });
@@ -126,12 +127,24 @@ public class MeterGraphTests
     public void AFigureThatIsNoNumberIsDrawnAsNothing() => Sta.Run(() =>
     {
         double[] rates = new double[MeterSampler.HistoryLength];
-        (rates[10], rates[30], rates[50], rates[^1]) = (double.NaN, double.PositiveInfinity, -5, 1e6);
+        (rates[10], rates[30], rates[50], rates[^1]) = (double.NaN, double.PositiveInfinity, -1e6, 1e6);
         MeterGraph graph = Graph();
         Pixels seen = Draw(graph, rates, Flat(double.NaN));
 
         Assert.Equal(RateUnits.Scale(1e6, RateFamily.Bits).Max, graph.DownCeiling);
         Assert.True(seen.Of(IsBlue).Where(p => p.Y < High / 2).All(p => p.X > Wide - 12));
+        Assert.Equal(0, Gaps(seen, IsBlue));
+    });
+
+    /// <summary>A window being squeezed can leave next to no height.</summary>
+    [Fact]
+    public void NoHeightIsTooLowToDraw() => Sta.Run(() =>
+    {
+        for (int tall = 1; tall < 40; tall++)
+        {
+            Draw(Graph(tall: tall), Flat(1e6), Flat(5e5));
+            Draw(Graph(tall: tall), Flat(1e6), Flat(5e5), separate: true);
+        }
     });
 
     [Fact]
@@ -187,7 +200,7 @@ public class MeterGraphTests
     }
 
     private static double LabelHeight(double size) =>
-        new FormattedText("max", System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(SystemFonts.MessageFontFamily, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), size, Brushes.Black, 1).Height;
+        new FormattedText("max", CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(SystemFonts.MessageFontFamily, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), size, Brushes.Black, 1).Height;
 
     /// <summary>The height of a flat line, away from its end dot.</summary>
     private static double Middle(Pixels seen, Func<Color, bool> colour) => seen.Of(colour).Where(p => p.X is > 40 and < 120).Average(p => p.Y);

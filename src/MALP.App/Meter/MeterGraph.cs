@@ -49,6 +49,9 @@ internal sealed class MeterGraph : FrameworkElement
     /// <summary>The gap between two plots.</summary>
     private const double PlotGap = 8;
 
+    /// <summary>The lowest plot that is drawn at all. A window being squeezed can ask for less.</summary>
+    private const double LowestPlot = 6;
+
     /// <summary>How much of a plot is empty above the highest point, at least: the scale's top is 1.15 times the peak or more (<see cref="Formats.NiceMax"/>).</summary>
     private const double Headroom = 1 - (1 / 1.15);
 
@@ -137,19 +140,20 @@ internal sealed class MeterGraph : FrameworkElement
     {
         ArgumentNullException.ThrowIfNull(drawingContext);
         base.OnRender(drawingContext);
-        if (ActualWidth <= DotRoom || ActualHeight <= 0) { return; }
+        bool two = _down.Count > 0 && _separate;
+        double each = two ? (ActualHeight - PlotGap) / 2 : ActualHeight;
+        if (ActualWidth <= DotRoom || each < LowestPlot) { return; }
         DpiScale dpi = VisualTreeHelper.GetDpi(this);
         bool high = HighContrast();
         double downTop = (double)GetValue(DownTopProperty), upTop = (double)GetValue(UpTopProperty);
-        if (_down.Count > 0 && _separate)
+        if (two)
         {
-            double each = (ActualHeight - PlotGap) / 2;
             Plot(new Rect(0, 0, ActualWidth, each), _downLabel, (_down, downTop, DownBrush, false));
             Plot(new Rect(0, each + PlotGap, ActualWidth, each), _upLabel, (_up, upTop, UpBrush, high));
         }
         else
         {
-            Plot(new Rect(0, 0, ActualWidth, ActualHeight), _down.Count > 0 ? _downLabel : "", (_up, upTop, UpBrush, high), (_down, downTop, DownBrush, false));   // download last, so it lies on top
+            Plot(new Rect(0, 0, ActualWidth, each), _down.Count > 0 ? _downLabel : "", (_up, upTop, UpBrush, high), (_down, downTop, DownBrush, false));   // download last, so it lies on top
         }
 
         void Plot(Rect at, string label, params (IReadOnlyList<double> Rates, double Top, Brush? Brush, bool Dashed)[] series)

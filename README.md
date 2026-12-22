@@ -15,9 +15,9 @@
 - Show how good the connection is, and when it was down
 - Keep track of a monthly data allowance
 
-It will run no speed tests. It will count what this PC already sends and receives, and send small checks of its own to your
-router and to your provider's first router. To find the second, it will send a few towards Cloudflare's 1.1.1.1, and one can
-get there if it is within three routers of you.
+It will run no speed tests: it will count what this PC already sends and receives. If you turn it on, it will also send small
+checks to your router and your provider's first router. To find the second, it will regularly send a few towards
+Cloudflare's 1.1.1.1, which may reach it.
 
 ## Build and test
 

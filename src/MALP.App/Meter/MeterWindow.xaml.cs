@@ -22,9 +22,6 @@ namespace MALP.App.Meter;
 /// </summary>
 internal sealed partial class MeterWindow : Window, IMeterView
 {
-    /// <summary>One brightening of the edge; it dims in as long, and the whole is done twice.</summary>
-    internal static readonly TimeSpan Flash = TimeSpan.FromMilliseconds(600);
-
     private const double FlashOpacity = 0.9;
     private const double FamilyWidth = 420;     // the width the family's small windows share, so they line up
     private const double MostFamilyGrowth = 1.5;
@@ -99,8 +96,8 @@ internal sealed partial class MeterWindow : Window, IMeterView
     {
         if (!BrandMotion.IsSeen(this)) { return; }
         DoubleAnimation flash = MotionPreference.PrefersStill()
-            ? new(FlashOpacity, FlashOpacity, 4 * Flash)
-            : new(0, FlashOpacity, Flash) { AutoReverse = true, RepeatBehavior = new RepeatBehavior(2) };
+            ? new(FlashOpacity, FlashOpacity, 4 * BrandMotion.AlertFlash)
+            : new(0, FlashOpacity, BrandMotion.AlertFlash) { AutoReverse = true, RepeatBehavior = new RepeatBehavior(2) };
         flash.FillBehavior = FillBehavior.Stop;
         FlashEdge.BeginAnimation(OpacityProperty, flash);
     }
@@ -266,7 +263,7 @@ internal sealed partial class MeterWindow : Window, IMeterView
 
     private void FadeIn()
     {
-        TimeSpan time = _shownOnce ? BrandMotion.Fast : BrandMotion.Normal;
+        TimeSpan time = _shownOnce ? BrandMotion.Normal : BrandMotion.WidgetAppear;
         _shownOnce = true;
         if (MotionPreference.PrefersStill()) { return; }
         DoubleAnimationUsingKeyFrames fading = Fading(1, time, BrandMotion.EaseEnter);

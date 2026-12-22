@@ -91,7 +91,7 @@ public sealed class MeterSettingsTests : IDisposable
         MeterSettings settings = new(_folder);
         settings.Load();
         settings.KeepOnTop = true;
-        Assert.NotEqual("", settings.Unreadable);
+        Assert.True(settings.Unread);
         Assert.False(settings.Save());
         Assert.Equal(broken, File.ReadAllText(FilePath));
     }
@@ -106,7 +106,7 @@ public sealed class MeterSettingsTests : IDisposable
         File.WriteAllText(FilePath, mended);
         settings.KeepOnTop = true;
         Assert.False(settings.Save());
-        Assert.NotEqual("", settings.Unreadable);
+        Assert.True(settings.Unread);
         Assert.Equal(mended, File.ReadAllText(FilePath));
 
         settings.Load();

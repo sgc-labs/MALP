@@ -66,7 +66,7 @@ public sealed class AboutWindowTests : IDisposable
     public void APageThatCannotBeOpenedIsSaidWithItsAddress() => Sta.Run(() =>
     {
         List<UIElement> told = [];
-        using IDisposable watch = Forced.Told(told);
+        using IDisposable watch = LiveRegion.Watch(told);
         using Open open = new(_folder);
         AboutWindow window = open.Window;
         open.Fails = true;
@@ -105,7 +105,7 @@ public sealed class AboutWindowTests : IDisposable
             Assert.Null(peer.GetChildren());
             Assert.True(Colours(open.Window).Count > 5);
         }
-        using (Forced.Contrast(true))
+        using (Contrast.Force(true))
         using (Open open = new(_folder, BrandMode.HighContrast))
         {
             Color only = Assert.Single(Colours(open.Window));
@@ -117,7 +117,7 @@ public sealed class AboutWindowTests : IDisposable
     public void AChangeOfLookRedrawsTheMark() => Sta.Run(() =>
     {
         using Open open = new(_folder);
-        using IDisposable contrast = Forced.Contrast(true);
+        using IDisposable contrast = Contrast.Force(true);
         open.Window.RefreshLook();
         _ = Assert.Single(Colours(open.Window));
     });
@@ -157,7 +157,7 @@ public sealed class AboutWindowTests : IDisposable
 
         public Open(string folder, BrandMode mode = BrandMode.Light)
         {
-            (_places, _still, _theme) = (Forced.Places(Path.Combine(folder, "windows.json")), Forced.Still(true), Forced.Theme(mode));
+            (_places, _still, _theme) = (Placement.UseFile(Path.Combine(folder, "windows.json")), MotionPreference.Force(true), BrandTheme.Force(mode));
             Window = new AboutWindow(Start, folder, (what, _) => Logged.Add(what));
             BrandTheme.Use(Window, mode);
             Looks.ShowOutOfSight(Window);

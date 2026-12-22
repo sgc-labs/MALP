@@ -8,6 +8,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using MALP.App.Meter;
 using Sgc.Core;
+using Sgc.Shell;
 
 namespace MALP.App.Tests.Meter;
 
@@ -243,7 +244,7 @@ public class MeterGraphTests
     [InlineData(false, false, false)]
     public void ANewScaleMovesOnlyWhereItMay(bool still, bool shown, bool moves) => Sta.Run(() =>
     {
-        using IDisposable held = Forced.Still(still);
+        using IDisposable held = MotionPreference.Force(still);
         MeterGraph graph = new() { Width = Wide, Height = High };
         Window window = new() { Content = graph, ShowActivated = false, ShowInTaskbar = false, SizeToContent = SizeToContent.WidthAndHeight };
         try

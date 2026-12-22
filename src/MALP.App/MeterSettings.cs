@@ -28,7 +28,7 @@ internal sealed class MeterSettings
     private readonly SettingsStore _store;
 
     /// <param name="dataFolder">MALP's data folder.</param>
-    /// <param name="logError">Told where and why when a save fails.</param>
+    /// <param name="logError">Told where and why when a read or a save fails.</param>
     public MeterSettings(string dataFolder, Action<string, Exception>? logError = null) =>
         _store = new SettingsStore(PrivacySwitch.SettingsPath(dataFolder), s_defaults, logError: logError);
 
@@ -38,11 +38,18 @@ internal sealed class MeterSettings
     /// <summary>Each key and its default, in the order written.</summary>
     internal static IReadOnlyList<KeyValuePair<string, object>> Defaults => s_defaults;
 
-    /// <summary>What was wrong with a settings file that <see cref="Load"/> could not read, or ''. While it is set, nothing is saved over the file.</summary>
-    public string Unreadable { get; private set; } = "";
+    /// <summary>
+    /// Whether there is a file that is not the one in use, because <see cref="Load"/> could not read it or it came later: the standard settings are in use, and nothing is saved over it.
+    /// Known anew at each <see cref="Load"/> and <see cref="Save"/>: once the file is gone, saving works again.
+    /// A file that another program holds for a moment later on is only <see cref="Unsaved"/>.
+    /// </summary>
+    public bool Unread => _store.Unreadable == SettingsStore.StandardInUse;
 
     /// <summary>Whether the last <see cref="Save"/> failed, so that what is held here is not in the file.</summary>
     public bool Unsaved { get; private set; }
+
+    /// <summary>A <see cref="Save"/> was tried, so <see cref="Unread"/> and <see cref="Unsaved"/> may have changed.</summary>
+    public event Action? SaveTried;
 
     /// <summary>The unit rates are shown in: one of <see cref="Units"/>.</summary>
     public string Unit { get => Text("Unit"); set => _store["Unit"] = value; }
@@ -75,17 +82,14 @@ internal sealed class MeterSettings
     public void Load()
     {
         _store.Load();
-        Unreadable = _store.Unreadable;
         Repair();
     }
 
-    /// <summary>
-    /// Writes the file. False when it could not be written, or when the file there will not parse. False too, until the next <see cref="Load"/>, when the last one could not
-    /// read the file: it may have been put right since, and the values held here are not its values.
-    /// </summary>
+    /// <summary>Writes the file. False when it could not be written, and when <see cref="SettingsStore.Save"/> keeps a file that could not be read.</summary>
     public bool Save()
     {
-        Unsaved = Unreadable.Length > 0 || !_store.Save();
+        Unsaved = !_store.Save();
+        SaveTried?.Invoke();
         return !Unsaved;
     }
 

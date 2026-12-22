@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Sgc.Shell;
 using Sgc.Shell.Design;
 
 namespace MALP.App.Tests;
@@ -27,7 +28,7 @@ internal static class Pictures
                 {
                     Sta.Run(() =>
                     {
-                        using IDisposable size = Forced.TextSize(text), contrast = Forced.Contrast(mode == BrandMode.HighContrast);
+                        using IDisposable size = TextScale.Force(text), contrast = Contrast.Force(mode == BrandMode.HighContrast);
                         open(state, mode, window =>
                         {
                             Looks.Settle(window);

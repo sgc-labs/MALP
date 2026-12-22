@@ -203,7 +203,7 @@ internal sealed partial class SettingsWindow : Window
 
     private void SayWhetherSaved()
     {
-        bool unread = _settings.Unreadable.Length > 0, wrong = unread || _settings.Unsaved, opening = wrong && ANotSaved.Visibility != Visibility.Visible;
+        bool unread = _settings.Unread, wrong = unread || _settings.Unsaved, opening = wrong && ANotSaved.Visibility != Visibility.Visible;
         ANotSaved.Visibility = wrong ? Visibility.Visible : Visibility.Collapsed;   // shown before it is said, as the wrong number is
         if (!opening) { return; }
         ANotSaved.UpdateLayout();

@@ -145,7 +145,7 @@ public sealed class SettingsWindowTests : IDisposable
     public void AChangeThatCannotBeSavedIsSaidUntilOneIs() => Sta.Run(() =>
     {
         List<UIElement> told = [];
-        using IDisposable watch = Forced.Told(told);
+        using IDisposable watch = LiveRegion.Watch(told);
         using Open open = new(_folder);
         open.Window.ASeparate.IsChecked = true;
         Assert.Equal(Visibility.Collapsed, open.Window.ANotSaved.Visibility);
@@ -267,7 +267,7 @@ public sealed class SettingsWindowTests : IDisposable
 
         public Open(string folder, Action<MeterSettings>? set = null, BrandMode mode = BrandMode.Light)
         {
-            (_places, _still, _theme) = (Forced.Places(Path.Combine(folder, "windows.json")), Forced.Still(true), Forced.Theme(mode));
+            (_places, _still, _theme) = (Placement.UseFile(Path.Combine(folder, "windows.json")), MotionPreference.Force(true), BrandTheme.Force(mode));
             Settings = new MeterSettings(folder);
             Settings.Load();
             set?.Invoke(Settings);

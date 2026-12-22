@@ -171,6 +171,11 @@ public sealed class MeterAppTests : IDisposable
         malp.App.Start();
         Assert.Contains(MeterApp.SettingsUnread, (string)malp.App.Window.Tip.Content, StringComparison.Ordinal);
         Assert.Contains(MeterApp.SettingsUnread, System.Windows.Automation.AutomationProperties.GetHelpText(malp.App.Window), StringComparison.Ordinal);
+
+        File.Delete(Path.Combine(_folder, "settings.json"));   // with the file gone, changes are saved again
+        malp.App.HideMeter();
+        Assert.True(File.Exists(Path.Combine(_folder, "settings.json")));
+        Assert.DoesNotContain(MeterApp.SettingsUnread, (string)malp.App.Window.Tip.Content, StringComparison.Ordinal);
     });
 
     [Theory]
@@ -547,13 +552,12 @@ public sealed class MeterAppTests : IDisposable
 
         public Running(string folder, Action<MeterSettings>? set = null, IAdapterCounters? counters = null, FrontWindow? front = null)
         {
-            (_places, _still, _theme) = (Forced.Places(Path.Combine(folder, "windows.json")), Forced.Still(true), Forced.Theme(BrandMode.Light));
+            (_places, _still, _theme) = (Placement.UseFile(Path.Combine(folder, "windows.json")), MotionPreference.Force(true), BrandTheme.Force(BrandMode.Light));
             Settings = new MeterSettings(folder);
             Settings.Load();
             set?.Invoke(Settings);
             MeterWindow window = new(static () => false);
             BrandTheme.Use(window, BrandMode.Light);
-            window.Resources["Brand.ChartSecond"] = System.Windows.Media.Brushes.OrangeRed;
             App = new MeterApp(Settings, window, counters ?? new NoAdapters(), new Screens(front), static (_, _) => { });
             Host = new MeterHost(App);
             Host.Closing += OnClosing;

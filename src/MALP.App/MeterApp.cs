@@ -81,7 +81,8 @@ internal sealed class MeterApp : IDisposable
         _presence.Start();
         _timer.Start();
         _shortcut = new HotKey(ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift, Key.M, OnShortcut);
-        Window.Notice = string.Join(Environment.NewLine, ((string[])[_shortcut.Registered ? "" : ShortcutTaken, _settings.Unreadable.Length > 0 ? SettingsUnread : ""]).Where(static line => line.Length > 0));
+        _settings.SaveTried += Tell;
+        Tell();
     }
 
     /// <summary>
@@ -90,7 +91,7 @@ internal sealed class MeterApp : IDisposable
     /// </summary>
     public void Greet()
     {
-        if (_ended || _settings.WelcomeShown || _settings.Unreadable.Length > 0 || !Window.IsVisible || Settings is not null
+        if (_ended || _settings.WelcomeShown || _settings.Unread || !Window.IsVisible || Settings is not null
             || FullScreenAside.MonitorTaken(_screens.Front(), Environment.ProcessId) is not null) { return; }
         _settings.WelcomeShown = true;
         _ = _settings.Save();
@@ -178,6 +179,7 @@ internal sealed class MeterApp : IDisposable
     {
         if (_ended) { return; }
         _ended = true;
+        _settings.SaveTried -= Tell;
         Settings?.Close();
         About?.Close();
         Welcome?.Close();
@@ -191,6 +193,9 @@ internal sealed class MeterApp : IDisposable
         if (open.WindowState == WindowState.Minimized) { open.WindowState = WindowState.Normal; }
         _ = open.Activate();
     }
+
+    private void Tell() =>
+        Window.Notice = string.Join(Environment.NewLine, ((string[])[_shortcut is { Registered: false } ? ShortcutTaken : "", _settings.Unread ? SettingsUnread : ""]).Where(static line => line.Length > 0));
 
     private void SettingsChanged()
     {

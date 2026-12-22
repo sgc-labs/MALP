@@ -11,6 +11,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using MALP.App.Meter;
 using Sgc.Core;
+using Sgc.Shell;
 using Sgc.Shell.Design;
 
 namespace MALP.App.Tests.Meter;
@@ -56,7 +57,7 @@ public class MeterWindowTests
     [InlineData(100, "KB/s")]
     public void ItKeepsItsSizeWhateverItShows(int text, string unit) => Sta.Run(() =>
     {
-        using IDisposable size = Forced.TextSize(text);
+        using IDisposable size = TextScale.Force(text);
         using Shown meter = new();
         meter.Window.Show(new MeterFace(null, Nothing, Nothing, unit, false));
         Size first = meter.Size();
@@ -82,7 +83,7 @@ public class MeterWindowTests
     [InlineData(150, 630)]
     public void ItIsAsWideAsTheFamilysWindowsInEveryUnit(int text, double wide) => Sta.Run(() =>
     {
-        using IDisposable size = Forced.TextSize(text);
+        using IDisposable size = TextScale.Force(text);
         foreach (string unit in MeterSettings.Units)
         {
             using Shown meter = new();
@@ -102,7 +103,7 @@ public class MeterWindowTests
     [InlineData(225, "Mbps", 1.24e8, "Down max 2,000 Mbps", 760)]
     public void LargeTextMakesItWiderOnlyToKeepTheGraphsLabelWhole(int text, string unit, double rate, string says, double most) => Sta.Run(() =>
     {
-        using IDisposable size = Forced.TextSize(text);
+        using IDisposable size = TextScale.Force(text);
         using Shown meter = new();
         meter.Window.Show(Face(rate, rate, unit, separate: true));
 
@@ -148,7 +149,7 @@ public class MeterWindowTests
     [InlineData(false)]
     public void TheEdgeLightsUpAndGoesOutAgain(bool still) => Sta.Run(() =>
     {
-        using IDisposable motion = Forced.Still(still);
+        using IDisposable motion = MotionPreference.Force(still);
         using Shown meter = new();
         Size before = meter.Size();
 
@@ -162,7 +163,7 @@ public class MeterWindowTests
     [Fact]
     public void WhileHiddenItDrawsNothingAndCatchesUpWhenShown() => Sta.Run(() =>
     {
-        using IDisposable motion = Forced.Still(true);
+        using IDisposable motion = MotionPreference.Force(true);
         using Shown meter = new();
         meter.Window.Show(Face(1e6, 1e6));
         meter.Window.HideNow();
@@ -175,9 +176,36 @@ public class MeterWindowTests
     });
 
     [Fact]
+    public void WhileThePcIsLockedItDrawsNothing() => Sta.Run(() =>
+    {
+        using Shown meter = new();
+        Func<BrandMotion.SessionNow> windows = BrandMotion.SessionReader;
+        try
+        {
+            BrandMotion.SessionReader = static () => new(Locked: false, Disconnected: false);   // this PC may be locked
+            BrandMotion.WatchSessionAgain();
+            meter.Window.Show(Face(1e6, 1e6));
+            BrandMotion.SessionReader = static () => new(Locked: true, Disconnected: false);
+            BrandMotion.WatchSessionAgain();
+            meter.Window.Show(Face(2e6, 1e6));
+            Assert.Contains("|8.00 Mbps|", meter.Says, StringComparison.Ordinal);
+
+            BrandMotion.SessionReader = static () => new(Locked: false, Disconnected: false);
+            BrandMotion.WatchSessionAgain();
+            meter.Window.Show(Face(2e6, 1e6));
+            Assert.Contains("|16.0 Mbps|", meter.Says, StringComparison.Ordinal);
+        }
+        finally
+        {
+            BrandMotion.SessionReader = windows;
+            BrandMotion.WatchSessionAgain();
+        }
+    });
+
+    [Fact]
     public void ShownAgainWhileItFadesOutItStays() => Sta.Run(() =>
     {
-        using IDisposable motion = Forced.Still(false);
+        using IDisposable motion = MotionPreference.Force(false);
         using Shown meter = new();
         meter.Window.FadeOut();
         Assert.True(meter.Window.IsVisible);
@@ -193,7 +221,7 @@ public class MeterWindowTests
     [Fact]
     public void TheMenuIsMadeAnewEachTimeAndGoesWithTheMeter() => Sta.Run(() =>
     {
-        using IDisposable motion = Forced.Still(true);
+        using IDisposable motion = MotionPreference.Force(true);
         using Shown meter = new();
         int made = 0;
         meter.Window.MakeMenu = () => { made++; return new ContextMenu { Items = { new MenuItem { Header = "Settings" } } }; };
@@ -244,7 +272,7 @@ public class MeterWindowTests
             {
                 Sta.Run(() =>
                 {
-                    using IDisposable size = Forced.TextSize(text);
+                    using IDisposable size = TextScale.Force(text);
                     using Shown meter = new(mode);
                     foreach (string state in (string[])["live", "separate", "checking", "not-connected", "alert"])
                     {
@@ -288,10 +316,9 @@ public class MeterWindowTests
         public Shown(BrandMode mode = BrandMode.Light)
         {
             High = mode == BrandMode.HighContrast;
-            _theme = Forced.Theme(mode);
+            _theme = BrandTheme.Force(mode);
             Window = new MeterWindow(() => High);
             BrandTheme.Use(Window, mode);
-            Window.Resources["Brand.ChartSecond"] = new SolidColorBrush(mode == BrandMode.Light ? Color.FromRgb(0xC2, 0x50, 0x0F) : Color.FromRgb(0xE7, 0x66, 0x24));
             Looks.ShowOutOfSight(Window);
             Looks.Settle(Window);
         }

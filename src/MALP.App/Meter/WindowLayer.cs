@@ -83,7 +83,10 @@ internal sealed class WindowLayer(IWindowOrder order)
     }
 }
 
-/// <summary>The same, done by Windows. The window must have its handle.</summary>
+/// <summary>
+/// The same, done by Windows, from when the window gets its handle. Never make the handle early for this: the saved place is put back then,
+/// and a window that is not being shown yet still has Windows' own large size, so that it would be moved in from the edges.
+/// </summary>
 internal sealed class WindowOrder : IWindowOrder, IDisposable
 {
     private const int PositionChanging = 0x0046;   // WM_WINDOWPOSCHANGING
@@ -95,14 +98,13 @@ internal sealed class WindowOrder : IWindowOrder, IDisposable
     private static readonly string[] s_taskbar = ["Shell_TrayWnd", "Shell_SecondaryTrayWnd", "TopLevelWindowForOverflowXamlIsland", "NotifyIconOverflowWindow"];
 
     private readonly Window _window;
-    private readonly HwndSource _source;
+    private HwndSource? _source;
     private bool _held;
 
     public WindowOrder(Window window)
     {
         _window = window;
-        _source = HwndSource.FromHwnd(new WindowInteropHelper(window).Handle) ?? throw new InvalidOperationException("The window has no handle yet.");
-        _source.AddHook(OnMessage);
+        if (new WindowInteropHelper(window).Handle != 0) { Attach(); } else { window.SourceInitialized += OnMade; }
     }
 
     public void OnTop(bool always) => _window.Topmost = always;
@@ -136,11 +138,24 @@ internal sealed class WindowOrder : IWindowOrder, IDisposable
     internal static WindowOwner OwnerOf(string? windowClass) =>
         s_taskbar.Contains(windowClass, StringComparer.Ordinal) ? WindowOwner.Taskbar : WindowOwner.Another;
 
-    public void Dispose() => _source.RemoveHook(OnMessage);
+    public void Dispose()
+    {
+        _window.SourceInitialized -= OnMade;
+        _source?.RemoveHook(OnMessage);
+    }
+
+    private void OnMade(object? sender, EventArgs e) => Attach();
+
+    private void Attach()
+    {
+        _source = HwndSource.FromHwnd(new WindowInteropHelper(_window).Handle);
+        _source?.AddHook(OnMessage);
+        if (_held) { Place(Bottom); }
+    }
 
     private void Place(nint after)
     {
-        if (!_source.IsDisposed) { _ = NativeMethods.SetWindowPos(_source.Handle, after, 0, 0, 0, 0, OrderOnly); }   // refused, the window only stays where it was
+        if (_source is { IsDisposed: false }) { _ = NativeMethods.SetWindowPos(_source.Handle, after, 0, 0, 0, 0, OrderOnly); }   // refused, the window only stays where it was
     }
 
     private nint OnMessage(nint window, int message, nint w, nint l, ref bool handled)

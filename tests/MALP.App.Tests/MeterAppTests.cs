@@ -425,6 +425,87 @@ public sealed class MeterAppTests : IDisposable
         Assert.Equal(MeterApp.WelcomeTextMoved, next.App.Welcome!.Copy.Line);
     });
 
+    /// <summary>Where the person left it: at the next start, and when it is first shown after a start without it.</summary>
+    [Theory]
+    [InlineData("TopRight", true)]
+    [InlineData("TopRight", false)]
+    [InlineData("BottomLeft", true)]
+    public void TheMeterComesBackWhereItWasLeft(string corner, bool shown) => Sta.Run(() =>
+    {
+        ScreenArea left;
+        using (Running first = new(_folder))
+        {
+            first.App.Start();
+            Looks.Settle(first.App.Window);
+            first.App.Window.MoveTo(Enum.Parse<Corner>(corner));
+            left = WindowsScreens.AreaOf(first.App.Window.Handle)!.Value;
+        }
+        for (int start = 0; start < 2; start++)
+        {
+            using Running next = new(_folder, settings => settings.ShowMeter = shown);
+            next.App.Start();
+            if (!shown) { next.App.ShowMeter(); }
+            Looks.Settle(next.App.Window);
+            Assert.Equal(left, WindowsScreens.AreaOf(next.App.Window.Handle)!.Value);
+        }
+    });
+
+    [Fact]
+    public void AMeterLeftOnAScreenThatIsGoneOpensAtTheBottomRight() => Sta.Run(() =>
+    {
+        ScreenArea designed;
+        string file = Path.Combine(_folder, "windows.json");
+        using (Running first = new(_folder))
+        {
+            first.App.Start();
+            Looks.Settle(first.App.Window);
+            designed = WindowsScreens.AreaOf(first.App.Window.Handle)!.Value;
+        }
+        File.WriteAllText(file, """{ "version": 1, "windows": { "meter": { "left": -20000, "top": 100, "right": -19363, "bottom": 310, "maximized": false } } }""");
+        using Running next = new(_folder);
+        next.App.Start();
+        Looks.Settle(next.App.Window);
+        Assert.Equal(designed, WindowsScreens.AreaOf(next.App.Window.Handle)!.Value);
+        Assert.True(next.App.Window.HadNoPlace);
+    });
+
+    [Theory]
+    [InlineData("Settings")]
+    [InlineData("About")]
+    public void TheOtherWindowsComeBackWhereTheyWereLeft(string name) => Sta.Run(() =>
+    {
+        using Running malp = new(_folder);
+        malp.App.Start();
+        ScreenArea left = Opened(leave: true);
+        Assert.Equal(left, Opened(leave: false));
+
+        ScreenArea Opened(bool leave)
+        {
+            if (name == "Settings") { malp.App.OpenSettings(); } else { malp.App.OpenAbout(); }
+            Window window = name == "Settings" ? malp.App.Settings! : malp.App.About!;
+            Looks.Settle(window);
+            nint handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+            if (leave) { Corners.Move(handle, 1, Corner.BottomRight); }
+            ScreenArea area = WindowsScreens.AreaOf(handle)!.Value;
+            window.Close();
+            return area;
+        }
+    });
+
+    [Fact]
+    public void TheWelcomeOpensInTheMiddle() => Sta.Run(() =>
+    {
+        using Running malp = new(_folder);
+        malp.App.Start();
+        malp.App.Greet();
+        ConfirmWindow note = malp.App.Welcome!;
+        Looks.Settle(note);
+        nint handle = new System.Windows.Interop.WindowInteropHelper(note).Handle;
+        (ScreenArea area, ScreenArea work) = (WindowsScreens.AreaOf(handle)!.Value, WindowsScreens.WorkArea(handle)!.Value);
+        Assert.InRange(area.Left + area.Right - work.Left - work.Right, -4, 4);
+        Assert.InRange(area.Top + area.Bottom - work.Top - work.Bottom, -4, 4);
+    });
+
     [Fact]
     public void TheWelcomeIsDrawn() => Pictures.Draw("welcome", ["note", "note-moved"], static (state, mode, draw) =>
     {

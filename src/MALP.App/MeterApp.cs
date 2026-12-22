@@ -47,7 +47,6 @@ internal sealed class MeterApp : IDisposable
     {
         (_settings, Window, _screens, _logError, _adapter, _unit) = (settings, window, screens, logError, settings.Adapter, settings.Unit);
         Draw();
-        _ = new WindowInteropHelper(window).EnsureHandle();   // its saved place is put back here, before it is ever shown
         _order = new WindowOrder(window);
         _presence = new MeterPresence(window, new WindowLayer(_order), new FullScreenAside(screens), settings);
         _sampler = new MeterSampler(counters);
@@ -98,6 +97,7 @@ internal sealed class MeterApp : IDisposable
         _presence.Show();
         Welcome = ConfirmWindow.Notice("MALP", WelcomeTitle, Window.HadNoPlace ? WelcomeText : WelcomeTextMoved, null);
         Welcome.ShowInTaskbar = true;   // it has no window to stay in front of
+        Welcome.WindowStartupLocation = WindowStartupLocation.CenterScreen;   // the shared window asks for this too late, once Windows has placed it
         Welcome.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((_, e) =>
         {
             if (e.OriginalSource is Button) { Welcome?.Close(); }   // its button closes a dialog only; a scroll bar is made of buttons of another kind

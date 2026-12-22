@@ -243,9 +243,9 @@ internal sealed partial class MeterWindow : Window, IMeterView
     // one with no saved place stands at the bottom right of the main screen; its size is known only once it is shown, and nothing is drawn before this ends
     private void Appear()
     {
-        bool placed = WindowStartupLocation == WindowStartupLocation.Manual;
-        WindowStartupLocation = WindowStartupLocation.Manual;
         Show();
+        bool placed = WindowStartupLocation == WindowStartupLocation.Manual;   // as the saved place leaves it, once it is put back
+        WindowStartupLocation = WindowStartupLocation.Manual;
         if (placed && _corner is null)
         {
             Corners.KeepInside(Handle);   // the screens may have changed while it was hidden

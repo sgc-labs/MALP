@@ -176,6 +176,31 @@ public class WindowLayerTests
         }
     });
 
+    /// <summary>As MALP starts: the choice is made before there is a window.</summary>
+    [Fact]
+    [Trait("Tier", "Window")]
+    public void HeldBehindBeforeItIsShownItOpensBehind() => Sta.Run(() =>
+    {
+        Window widget = Small(), other = Small();
+        try
+        {
+            using WindowOrder order = new(widget);
+            WindowLayer layer = new(order);
+            layer.Set(keepOnTop: false);
+            Assert.Equal(0, Handle(widget));
+            other.Show();
+            widget.Show();
+            Assert.True(IsAbove(Handle(other), Handle(widget)));
+            layer.Forward();
+            Assert.True(IsAbove(Handle(widget), Handle(other)));
+        }
+        finally
+        {
+            widget.Close();
+            other.Close();
+        }
+    });
+
     private static Window Small() => new() { Width = 80, Height = 60, ShowInTaskbar = false, ShowActivated = false };
 
     private static nint Handle(Window window) => new WindowInteropHelper(window).Handle;

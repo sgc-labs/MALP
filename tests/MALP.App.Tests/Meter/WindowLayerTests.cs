@@ -98,6 +98,22 @@ public class WindowLayerTests
         Assert.True(layer.Behind);
     }
 
+    /// <summary>Back to the window that kept the keyboard, over the taskbar: it now covers the widget.</summary>
+    [Fact]
+    public void AVisitToTheTaskbarCountsAsLeavingTheWindowBefore()
+    {
+        Order order = new() { Now = (Browser, WindowOwner.Another) };
+        WindowLayer layer = new(order);
+        layer.Set(keepOnTop: false);
+        layer.Forward();
+        order.Now = (Taskbar, WindowOwner.Taskbar);
+        layer.Check();
+        Assert.False(layer.Behind);
+        order.Now = (Browser, WindowOwner.Another);
+        layer.Check();
+        Assert.True(layer.Behind);
+    }
+
     [Fact]
     public void KeptOnTopItNeverMoves()
     {

@@ -70,9 +70,9 @@ internal sealed class WindowLayer(IWindowOrder order)
     {
         if (KeepOnTop || Behind) { return; }
         (nint window, WindowOwner owner) = order.Front();
-        // Windows is between two windows, or the person is on the way to the tray icon: a click there hides the widget only while it is in front
-        if (window == 0 || owner == WindowOwner.Taskbar) { return; }
-        if (owner == WindowOwner.Malp || _frontThen == 0) { _frontThen = window; }   // one of MALP's: the window that was in front then has been left
+        if (window == 0) { return; }   // Windows is between two windows
+        // MALP's own, or the taskbar on the way to the tray icon, where a click hides the widget only while it is in front: the window that was in front then has been left
+        if (owner != WindowOwner.Another || _frontThen == 0) { _frontThen = window; }
         else if (window != _frontThen) { Hold(true); }
     }
 

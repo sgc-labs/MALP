@@ -129,8 +129,12 @@ internal sealed class WindowOrder : IWindowOrder, IDisposable
     internal static WindowOwner OwnerOf(nint window)
     {
         if (window != 0 && NativeMethods.GetWindowThreadProcessId(window, out int process) != 0 && process == Environment.ProcessId) { return WindowOwner.Malp; }
-        return s_taskbar.Contains(WindowsScreens.ClassOf(window), StringComparer.Ordinal) ? WindowOwner.Taskbar : WindowOwner.Another;
+        return OwnerOf(WindowsScreens.ClassOf(window));
     }
+
+    /// <summary>Whose a window of another program is, by its class.</summary>
+    internal static WindowOwner OwnerOf(string? windowClass) =>
+        s_taskbar.Contains(windowClass, StringComparer.Ordinal) ? WindowOwner.Taskbar : WindowOwner.Another;
 
     public void Dispose() => _source.RemoveHook(OnMessage);
 

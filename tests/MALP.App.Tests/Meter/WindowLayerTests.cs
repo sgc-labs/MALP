@@ -128,6 +128,16 @@ public class WindowLayerTests
         Assert.False(layer.Behind);
     }
 
+    [Theory]
+    [InlineData("Shell_TrayWnd", true)]
+    [InlineData("Shell_SecondaryTrayWnd", true)]
+    [InlineData("TopLevelWindowForOverflowXamlIsland", true)]
+    [InlineData("NotifyIconOverflowWindow", true)]
+    [InlineData("Notepad", false)]
+    [InlineData("", false)]
+    public void TheTaskbarAndItsHiddenIconsAreKnown(string windowClass, bool taskbar) =>
+        Assert.Equal(taskbar ? WindowOwner.Taskbar : WindowOwner.Another, WindowOrder.OwnerOf(windowClass));
+
     /// <summary>The real order of real windows, on the tests' own desktop.</summary>
     [Fact]
     [Trait("Tier", "Window")]

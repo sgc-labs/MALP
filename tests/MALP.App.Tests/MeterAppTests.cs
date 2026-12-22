@@ -184,6 +184,21 @@ public sealed class MeterAppTests : IDisposable
         Assert.Equal(1, closed);
     });
 
+    /// <summary>WPF closes the windows as an app ends. Taken for the person's own choice, that would leave the meter hidden at the next start.</summary>
+    [Fact]
+    public void AStartThatFailsLeavesTheMeterShownForTheNextOne() => Sta.Run(() =>
+    {
+        using Running malp = new(_folder);
+        using AppShell<MeterHost> shell = new(new ShellParts<MeterHost>(static (_, _) => new MemoryStream(), () => malp.Host, static _ => throw new InvalidOperationException(), static _ => new MemoryStream(), static () => { }, static () => { }, "said"));
+        malp.LeaveClosingToTheShell();
+        _ = Assert.Throws<InvalidOperationException>(() => shell.Start([]));
+
+        App.Stop(shell, malp.App);
+        malp.App.Window.Close();
+        Assert.True(malp.Settings.ShowMeter);
+        Assert.Equal(0, malp.Closings);
+    });
+
     private static void Choose(ContextMenu menu, string words) =>
         menu.Items.OfType<MenuItem>().Single(item => (string)item.Header == words).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
 
@@ -219,6 +234,9 @@ public sealed class MeterAppTests : IDisposable
         public FakeIcon Icon { get; } = new();
 
         public int Closings { get; private set; }
+
+        /// <summary>For a test with a real shell: a close is answered there and not here.</summary>
+        public void LeaveClosingToTheShell() => Host.Closing -= OnClosing;
 
         public void Dispose()
         {

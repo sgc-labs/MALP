@@ -30,7 +30,15 @@ public partial class App : Application, IDisposable
         ErrorLog log = new(ErrorLog.AppDirFor(Name));
         _errors = UnexpectedErrors.Install(Dispatcher, log, text => _shell?.Say(text));
         // half started, it would run unseen and keep the next one from opening
-        if (!_errors.Start(() => Open(e.Args, log), static text => ConfirmWindow.Tell(Name, null, text))) { Shutdown(1); }
+        if (!_errors.Start(() => Open(e.Args, log), text => { Stop(_shell, _meter); ConfirmWindow.Tell(Name, null, text); })) { Shutdown(1); }
+    }
+
+    /// <summary>Stops reading, takes the icon away and lets another copy open. From here a window that closes is MALP ending, not the person hiding the meter.</summary>
+    internal static void Stop(AppShell<MeterHost>? shell, MeterApp? meter)
+    {
+        shell?.OnSessionEnding();
+        meter?.Dispose();
+        shell?.Dispose();
     }
 
     private void Open(string[] args, ErrorLog log)
@@ -68,8 +76,7 @@ public partial class App : Application, IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
-        _meter?.Dispose();
-        _shell?.Dispose();
+        Stop(_shell, _meter);
         _look?.Dispose();
         _errors?.Dispose();
         (_meter, _shell, _look, _errors) = (null, null, null, null);

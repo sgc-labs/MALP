@@ -109,6 +109,16 @@ internal sealed class WindowsScreens : IScreens
         return new string(name, 0, NativeMethods.GetClassNameW(window, name, name.Length));
     }
 
+    /// <summary>The part of a window's screen that no taskbar takes, in physical pixels.</summary>
+    internal static ScreenArea? WorkArea(nint window)
+    {
+        MonitorInfo info = new() { Size = Marshal.SizeOf<MonitorInfo>() };
+        return NativeMethods.GetMonitorInfoW(NativeMethods.MonitorFromWindow(window, MonitorDefaultToNearest), ref info) ? info.Work : null;
+    }
+
+    /// <summary>Where a window is, in physical pixels.</summary>
+    internal static ScreenArea? AreaOf(nint window) => NativeMethods.GetWindowRect(window, out ScreenArea area) ? area : null;
+
     public nint MonitorOf(nint window) => NativeMethods.MonitorFromWindow(window, MonitorDefaultToNearest);
 
     [StructLayout(LayoutKind.Sequential)]

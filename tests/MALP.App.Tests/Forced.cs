@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 SGC Labs contributors
+using System.Reflection;
+using Sgc.Shell;
+using Sgc.Shell.Design;
+
+namespace MALP.App.Tests;
+
+/// <summary>Stands in for a Windows setting for as long as it is held. The library's own stand-ins are not open to this project, so they are found by name.</summary>
+internal static class Forced
+{
+    /// <summary>Windows' "Text size", in per cent.</summary>
+    internal static IDisposable TextSize(int percent) => Held(typeof(TextScale), percent);
+
+    /// <summary>Whether Windows' animations are off.</summary>
+    internal static IDisposable Still(bool still) => Held(typeof(MotionPreference), still);
+
+    /// <summary>The theme.</summary>
+    internal static IDisposable Theme(BrandMode mode) => Held(typeof(BrandTheme), mode);
+
+    private static IDisposable Held(Type of, object value) =>
+        (IDisposable)of.GetMethod("Force", BindingFlags.Static | BindingFlags.NonPublic, [value.GetType()])!.Invoke(null, [value])!;
+}

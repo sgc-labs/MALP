@@ -1,0 +1,76 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later
+     Copyright (C) 2026 SGC Labs contributors -->
+<Window x:Class="MALP.App.Meter.MeterWindow" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:Sgc.Shell;assembly=Sgc.Shell"
+        xmlns:m="clr-namespace:MALP.App.Meter"
+        Title="MALP" WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize" ShowInTaskbar="False"
+        SizeToContent="WidthAndHeight" FontFamily="{DynamicResource Brand.Font.Text}" UseLayoutRounding="True" SnapsToDevicePixels="True"
+        shell:TextScale.FontSize="12" shell:Placement.Remembers="meter">
+    <Grid x:Name="Root">
+        <Grid.ToolTip>
+            <ToolTip x:Name="Tip" Style="{DynamicResource Brand.Style.ToolTip}" />
+        </Grid.ToolTip>
+        <Border Background="{DynamicResource Brand.Card}" CornerRadius="8" Padding="1">
+            <Grid Margin="16,12,16,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="33" />
+                    <ColumnDefinition x:Name="GraphColumn" Width="176" />
+                </Grid.ColumnDefinitions>
+                <!-- each hidden text is the widest its cell can hold, so the window keeps its size as the figures change -->
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="4" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="6" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <!-- in a canvas, which asks for no width, so a long name is cut short and never widens the window -->
+                    <m:QuietText Grid.ColumnSpan="4" Text="M" Visibility="Hidden" HorizontalAlignment="Left" Style="{DynamicResource Brand.Style.Text.Caption}" />
+                    <Canvas x:Name="AdapterRow" Grid.ColumnSpan="4">
+                        <TextBlock x:Name="AdapterText" Width="{Binding ActualWidth, ElementName=AdapterRow}" Style="{DynamicResource Brand.Style.Text.Caption}"
+                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                    </Canvas>
+
+                    <Ellipse x:Name="DownKey" Grid.Row="2" Width="9" Height="9" StrokeThickness="2" Fill="{Binding DownBrush, ElementName=Graph}"
+                             shell:TextScale.Zoom="True" shell:TextScale.ZoomLimit="1.5" />
+                    <m:QuietText x:Name="DownLabel" Grid.Row="2" Grid.Column="1" Text="Down" Style="{DynamicResource Brand.Style.Text.Secondary}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <m:QuietText x:Name="WidestFigure" Grid.Row="2" Grid.Column="2" Visibility="Hidden" Style="{DynamicResource Brand.Style.Text.Numeric}" />
+                    <TextBlock x:Name="DownText" Grid.Row="2" Grid.Column="2" Style="{DynamicResource Brand.Style.Text.Numeric}" HorizontalAlignment="Right" />
+                    <m:QuietText x:Name="Unit1" Grid.Row="2" Grid.Column="3" Visibility="Hidden" Style="{DynamicResource Brand.Style.Text.Secondary}" Margin="8,0,0,0" />
+                    <m:QuietText x:Name="Unit2" Grid.Row="2" Grid.Column="3" Visibility="Hidden" Style="{DynamicResource Brand.Style.Text.Secondary}" Margin="8,0,0,0" />
+                    <m:QuietText x:Name="Unit3" Grid.Row="2" Grid.Column="3" Visibility="Hidden" Style="{DynamicResource Brand.Style.Text.Secondary}" Margin="8,0,0,0" />
+                    <m:QuietText x:Name="DownUnit" Grid.Row="2" Grid.Column="3" Style="{DynamicResource Brand.Style.Text.Secondary}" VerticalAlignment="Center" Margin="8,0,0,0" />
+
+                    <Ellipse x:Name="UpKey" Grid.Row="3" Width="9" Height="9" StrokeThickness="2" Fill="{Binding UpBrush, ElementName=Graph}"
+                             shell:TextScale.Zoom="True" shell:TextScale.ZoomLimit="1.5" />
+                    <m:QuietText x:Name="UpLabel" Grid.Row="3" Grid.Column="1" Text="Up" Style="{DynamicResource Brand.Style.Text.Secondary}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <TextBlock x:Name="UpText" Grid.Row="3" Grid.Column="2" Style="{DynamicResource Brand.Style.Text.Numeric}" HorizontalAlignment="Right" />
+                    <m:QuietText x:Name="UpUnit" Grid.Row="3" Grid.Column="3" Style="{DynamicResource Brand.Style.Text.Secondary}" VerticalAlignment="Center" Margin="8,0,0,0" />
+
+                    <m:QuietText x:Name="WidestTotals" Grid.Row="5" Grid.ColumnSpan="4" Visibility="Hidden" HorizontalAlignment="Left" Style="{DynamicResource Brand.Style.Text.Caption}"
+                               TextWrapping="NoWrap" Typography.NumeralAlignment="Tabular" />
+                    <TextBlock x:Name="TotalsText" Grid.Row="5" Grid.ColumnSpan="4" Style="{DynamicResource Brand.Style.Text.Caption}"
+                               TextWrapping="NoWrap" Typography.NumeralAlignment="Tabular" />
+                </Grid>
+                <Rectangle Grid.Column="1" Width="1" Fill="{DynamicResource Brand.Border}" HorizontalAlignment="Center" />
+                <m:MeterGraph x:Name="Graph" Grid.Column="2" AutomationProperties.Name="Graph of the last 40 seconds" shell:TextScale.FontSize="12" Foreground="{DynamicResource Brand.TextSecondary}"
+                              DownBrush="{DynamicResource Brand.ChartUse}" UpBrush="{DynamicResource Brand.ChartSecond}"
+                              BaselineBrush="{DynamicResource Brand.Border}" SurfaceBrush="{DynamicResource Brand.Card}" />
+            </Grid>
+        </Border>
+        <!-- over the card, so a thicker edge moves nothing -->
+        <Border x:Name="Edge" BorderBrush="{DynamicResource Brand.Border}" BorderThickness="1" CornerRadius="8" IsHitTestVisible="False" />
+        <Border x:Name="FlashEdge" BorderBrush="{DynamicResource Brand.Warning}" BorderThickness="2" CornerRadius="8" IsHitTestVisible="False" Opacity="0" />
+    </Grid>
+</Window>

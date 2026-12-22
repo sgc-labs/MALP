@@ -94,7 +94,7 @@ internal sealed class MeterGraph : FrameworkElement
     public double FontSize { get => (double)GetValue(FontSizeProperty); set => SetValue(FontSizeProperty, value); }
 
     /// <summary>Whether a high contrast theme is on, asked at each drawing. A test may answer instead.</summary>
-    internal Func<bool> HighContrast { get; init; } = static () => Contrast.IsHigh;
+    internal Func<bool> HighContrast { get; set; } = static () => Contrast.IsHigh;
 
     /// <summary>The scale in words: one label on a shared scale, two on separate ones, none when empty. Written in the corners where there is room.</summary>
     public IReadOnlyList<string> ScaleLabels => _down.Count == 0 ? [] : _separate ? [_downLabel, _upLabel] : [_downLabel];

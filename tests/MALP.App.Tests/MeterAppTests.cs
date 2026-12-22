@@ -110,6 +110,48 @@ public sealed class MeterAppTests : IDisposable
         Assert.True(malp.Settings.ShowMeter);
     });
 
+    /// <summary>It may be on the screen already, and a click on a message must not take it away.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AClickOnANotificationShowsTheMeterAndNeverHidesIt(bool shown) => Sta.Run(() =>
+    {
+        using Running malp = new(_folder, settings => settings.ShowMeter = shown);
+        malp.App.Start();
+        malp.Icon.ClickNotification();
+        Assert.True(malp.App.Window.IsVisible);
+        Assert.True(malp.Settings.ShowMeter);
+    });
+
+    /// <summary>Windows can send one press of Enter twice, which would show the meter and hide it again.</summary>
+    [Fact]
+    public void AKeyOnTheIconSwitchesTheMeterOnce() => Sta.Run(() =>
+    {
+        using Running malp = new(_folder, static settings => settings.ShowMeter = false);
+        malp.App.Start();
+        malp.Icon.Press();
+        malp.Icon.Press();
+        Assert.True(malp.App.Window.IsVisible);
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AMeterLeftOutsideTheScreenComesBack(bool hidden) => Sta.Run(() =>
+    {
+        using Running malp = new(_folder);
+        malp.App.Start();
+        Looks.Settle(malp.App.Window);
+        ScreenArea work = WindowsScreens.WorkArea(malp.App.Window.Handle)!.Value;
+        if (hidden) { malp.App.HideMeter(); }
+        malp.App.Window.Top = work.Bottom + 500;
+        Assert.True(WindowsScreens.AreaOf(malp.App.Window.Handle)!.Value.Top > work.Bottom);
+
+        if (hidden) { malp.App.ShowMeter(); } else { malp.App.KeepInView(); }
+
+        Assert.Equal(work.Bottom, WindowsScreens.AreaOf(malp.App.Window.Handle)!.Value.Bottom);
+    });
+
     [Fact]
     public void AReadingAfterTheEndIsLeft() => Sta.Run(() =>
     {
@@ -121,12 +163,13 @@ public sealed class MeterAppTests : IDisposable
     });
 
     [Fact]
-    public void ASettingsFileThatCannotBeReadIsSaidInTheTooltip() => Sta.Run(() =>
+    public void ASettingsFileThatCannotBeReadIsSaidAndReadOut() => Sta.Run(() =>
     {
         File.WriteAllText(Path.Combine(_folder, "settings.json"), "{ not settings");
         using Running malp = new(_folder);
         malp.App.Start();
-        Assert.Contains(MeterApp.SettingsUnread, malp.App.Window.Notice, StringComparison.Ordinal);
+        Assert.Contains(MeterApp.SettingsUnread, (string)malp.App.Window.Tip.Content, StringComparison.Ordinal);
+        Assert.Contains(MeterApp.SettingsUnread, System.Windows.Automation.AutomationProperties.GetHelpText(malp.App.Window), StringComparison.Ordinal);
     });
 
     [Theory]
@@ -164,7 +207,7 @@ public sealed class MeterAppTests : IDisposable
             App = new MeterApp(Settings, window, new NoAdapters(), new NoScreens(), static (_, _) => { });
             Host = new MeterHost(App);
             Host.Closing += OnClosing;
-            App.Tray = _tray = new MeterTray(Icon, App.SwitchMeter, () => App.MakeMenu(App.Close), static () => new TrayLook(false, false, default, default, 16));
+            App.Tray = _tray = new MeterTray(Icon, App.SwitchMeter, App.ShowMeter, () => App.MakeMenu(App.Close), static () => new TrayLook(false, false, default, default, 16));
         }
 
         public MeterSettings Settings { get; }
@@ -216,6 +259,10 @@ internal sealed class FakeIcon : ITrayIcon
 {
     public event Action? Clicked;
 
+    public event Action? KeyPressed;
+
+    public event Action? NotificationClicked;
+
     public Func<ContextMenu>? MakeMenu { get; set; }
 
     public string Tip { get; private set; } = "";
@@ -227,6 +274,10 @@ internal sealed class FakeIcon : ITrayIcon
     public bool There { get; private set; }
 
     public void Click() => Clicked?.Invoke();
+
+    public void Press() => KeyPressed?.Invoke();
+
+    public void ClickNotification() => NotificationClicked?.Invoke();
 
     public void Show() => There = true;
 

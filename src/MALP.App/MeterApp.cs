@@ -18,7 +18,7 @@ namespace MALP.App;
 /// </summary>
 internal sealed class MeterApp : IDisposable
 {
-    internal const string ShortcutTaken = "Another app uses Ctrl+Alt+Shift+M";
+    internal const string ShortcutTaken = "Another app was using Ctrl+Alt+Shift+M when MALP started";
     internal const string SettingsUnread = "MALP could not read its settings file. Changes are not saved.";
 
     private static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(1);
@@ -86,6 +86,9 @@ internal sealed class MeterApp : IDisposable
 
     /// <summary>The theme or high contrast changed.</summary>
     public void RefreshLook() => Window.RefreshLook();
+
+    /// <summary>The screens or the taskbar changed.</summary>
+    public void KeepInView() => Corners.KeepInside(Window.Handle);
 
     /// <summary>One reading, on the window's thread.</summary>
     internal void Take(MeterReading reading)

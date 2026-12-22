@@ -27,4 +27,32 @@ public class UnexpectedErrorsTests
         }
         finally { Directory.Delete(folder, recursive: true); }
     });
+
+    /// <summary>A MALP that opened only half would run unseen and keep the next one from opening.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AStartThatFailsIsLoggedSaidAndEndsMalp(bool cannotSay) => Sta.Run(() =>
+    {
+        string folder = Directory.CreateTempSubdirectory("malp-errors-").FullName;
+        try
+        {
+            List<string> said = [];
+            ErrorLog log = new(folder);
+            using UnexpectedErrors errors = UnexpectedErrors.Install(Dispatcher.CurrentDispatcher, log, static _ => { });
+            Assert.True(errors.Start(static () => { }, said.Add));
+            Assert.Empty(said);
+
+            bool open = errors.Start(static () => throw new InvalidOperationException("no window"), text =>
+            {
+                said.Add(text);
+                if (cannotSay) { throw new InvalidOperationException("no message"); }
+            });
+
+            Assert.False(open);
+            Assert.Equal([UnexpectedErrors.NotStarted], said);
+            Assert.Contains("no window", File.ReadAllText(log.FilePath), StringComparison.Ordinal);
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    });
 }

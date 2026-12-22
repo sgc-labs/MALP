@@ -47,7 +47,7 @@ public sealed class MeterTrayTests : IDisposable
     public void ALookThatCannotBeReadLeavesTheOneItHas()
     {
         bool fails = false;
-        using MeterTray tray = new(_icon, static () => { }, static () => new ContextMenu(), () => fails ? throw new UnauthorizedAccessException() : _look);
+        using MeterTray tray = new(_icon, static () => { }, static () => { }, static () => new ContextMenu(), () => fails ? throw new UnauthorizedAccessException() : _look);
         int drawn = _icon.Pictures;
         fails = true;
         tray.RefreshLook();
@@ -61,5 +61,5 @@ public sealed class MeterTrayTests : IDisposable
         Assert.False(_icon.There);
     }
 
-    private MeterTray Tray() => new(_icon, static () => { }, static () => new ContextMenu(), () => _look);
+    private MeterTray Tray() => new(_icon, static () => { }, static () => { }, static () => new ContextMenu(), () => _look);
 }

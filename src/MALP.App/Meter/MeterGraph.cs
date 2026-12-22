@@ -40,7 +40,7 @@ internal sealed class MeterGraph : FrameworkElement
     /// <summary>The size of the scale labels.</summary>
     public static readonly DependencyProperty FontSizeProperty = TextElement.FontSizeProperty.AddOwner(typeof(MeterGraph), new FrameworkPropertyMetadata(12.0, FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.Inherits));
 
-    private static readonly DependencyProperty DownTopProperty = Top("DownTop");
+    internal static readonly DependencyProperty DownTopProperty = Top("DownTop");
     private static readonly DependencyProperty UpTopProperty = Top("UpTop");
 
     /// <summary>Room at the right for half a dot.</summary>

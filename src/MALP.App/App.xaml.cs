@@ -29,6 +29,12 @@ public partial class App : Application, IDisposable
         base.OnStartup(e);
         ErrorLog log = new(ErrorLog.AppDirFor(Name));
         _errors = UnexpectedErrors.Install(Dispatcher, log, text => _shell?.Say(text));
+        // half started, it would run unseen and keep the next one from opening
+        if (!_errors.Start(() => Open(e.Args, log), static text => ConfirmWindow.Tell(Name, null, text))) { Shutdown(1); }
+    }
+
+    private void Open(string[] args, ErrorLog log)
+    {
         TextScale.Watch();
         Placement.Use(Name);
         MeterSettings settings = new(log.AppDir, log.Write);
@@ -41,13 +47,13 @@ public partial class App : Application, IDisposable
                 _meter = new MeterApp(settings, new MeterWindow(), new WindowsAdapterCounters(), new WindowsScreens(), log.Write);
                 return new MeterHost(_meter);
             },
-            shell => _meter!.Tray = new MeterTray(new ShellTrayIcon(), _meter.SwitchMeter, () => _meter.MakeMenu(shell.CloseApp)),
-            changed => new LookWatcher(Dispatcher, changed),
+            shell => _meter!.Tray = new MeterTray(new ShellTrayIcon(), _meter.SwitchMeter, _meter.ShowMeter, () => _meter.MakeMenu(shell.CloseApp)),
+            changed => new LookWatcher(Dispatcher, changed + (() => _meter?.KeepInView())),
             () => { },
             Shutdown,
             StillRunning));
         SessionEnding += (_, _) => _shell.OnSessionEnding();
-        if (!_shell.Start(e.Args)) { Shutdown(); return; }
+        if (!_shell.Start(args)) { Shutdown(); return; }
         _meter!.Close = _shell.CloseApp;
         _meter.Start();
     }

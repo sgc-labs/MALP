@@ -11,6 +11,12 @@ internal interface ITrayIcon : IDisposable
 {
     event Action? Clicked;
 
+    /// <summary>Space or Enter on the icon. Windows can send it twice for one press.</summary>
+    event Action? KeyPressed;
+
+    /// <summary>A click on what <see cref="Notify"/> said.</summary>
+    event Action? NotificationClicked;
+
     /// <summary>Makes the menu, each time it opens.</summary>
     Func<ContextMenu>? MakeMenu { get; set; }
 
@@ -34,11 +40,16 @@ internal sealed class ShellTrayIcon : ITrayIcon
     public ShellTrayIcon()
     {
         _icon.TrayLeftMouseUp += (_, _) => Clicked?.Invoke();
-        _icon.TrayBalloonTipClicked += (_, _) => Clicked?.Invoke();
+        _icon.TrayKeyboardKeySelect += (_, _) => KeyPressed?.Invoke();
+        _icon.TrayBalloonTipClicked += (_, _) => NotificationClicked?.Invoke();
         _icon.PreviewTrayContextMenuOpen += (_, _) => _icon.ContextMenu = MakeMenu?.Invoke();
     }
 
     public event Action? Clicked;
+
+    public event Action? KeyPressed;
+
+    public event Action? NotificationClicked;
 
     public Func<ContextMenu>? MakeMenu { get; set; }
 

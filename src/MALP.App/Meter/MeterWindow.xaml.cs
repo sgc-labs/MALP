@@ -67,11 +67,16 @@ internal sealed partial class MeterWindow : Window, IMeterView
     /// <summary>Makes the menu, anew each time it opens.</summary>
     public Func<ContextMenu>? MakeMenu { get; set; }
 
-    /// <summary>A line for the tooltip on something that needs a look, or nothing.</summary>
+    /// <summary>A line on something that needs a look, or nothing: in the tooltip, and read out as the meter's help.</summary>
     public string Notice
     {
         get;
-        set { field = value; ShowTip(); }
+        set
+        {
+            field = value;
+            AutomationProperties.SetHelpText(this, value);
+            ShowTip();
+        }
     } = "";
 
     /// <inheritdoc/>
@@ -232,7 +237,11 @@ internal sealed partial class MeterWindow : Window, IMeterView
         bool placed = WindowStartupLocation == WindowStartupLocation.Manual;
         WindowStartupLocation = WindowStartupLocation.Manual;
         Show();
-        if (placed) { return; }
+        if (placed)
+        {
+            Corners.KeepInside(Handle);   // the screens may have changed while it was hidden
+            return;
+        }
         Corners.ToMainScreen(Handle);
         MoveTo(Corner.BottomRight);
     }

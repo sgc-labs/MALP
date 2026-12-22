@@ -235,6 +235,29 @@ public class MeterGraphTests
     public void AsManyUploadFiguresAsDownloadOnesAreAskedFor() => Sta.Run(() =>
         Assert.Throws<ArgumentException>(() => Graph().Show(Flat(1), new double[1], "Auto-bits", separate: false)));
 
+    /// <summary>With Windows' animations on, a new scale is eased to and then rests. With them off, or out of sight, it is just there.</summary>
+    [Theory]
+    [Trait("Tier", "Window")]
+    [InlineData(false, true, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, false)]
+    public void ANewScaleMovesOnlyWhereItMay(bool still, bool shown, bool moves) => Sta.Run(() =>
+    {
+        using IDisposable held = Forced.Still(still);
+        MeterGraph graph = new() { Width = Wide, Height = High };
+        Window window = new() { Content = graph, ShowActivated = false, ShowInTaskbar = false, SizeToContent = SizeToContent.WidthAndHeight };
+        try
+        {
+            if (shown) { window.Show(); }
+            graph.Show([1e6, 1e6], [0, 0], "Mbps", separate: false);
+            Assert.False(graph.HasAnimatedProperties);
+            graph.Show([1e6, 9e6], [0, 0], "Mbps", separate: false);
+            Assert.Equal(moves, graph.HasAnimatedProperties);
+            Assert.True(Sta.Until(() => (double)graph.GetValue(MeterGraph.DownTopProperty) == graph.DownCeiling));
+        }
+        finally { window.Close(); }
+    });
+
     [Fact]
     public void AScreenReaderFindsAPictureThatSaysItsScale() => Sta.Run(() =>
     {

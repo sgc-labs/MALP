@@ -9,6 +9,7 @@ namespace MALP.App;
 internal sealed class UnexpectedErrors : IDisposable
 {
     internal const string Notice = "MALP hit a problem and carried on. If this keeps happening, close it from its menu and open it again.";
+    internal const string NotStarted = "MALP could not start. Open it again. If that does not help, restart your PC.";
 
     private readonly Dispatcher _window;
     private readonly ErrorLog _log;
@@ -24,6 +25,20 @@ internal sealed class UnexpectedErrors : IDisposable
 
     /// <summary>Starts catching. <paramref name="say"/> is called on the window's thread.</summary>
     public static UnexpectedErrors Install(Dispatcher window, ErrorLog log, Action<string> say) => new(window, log, say);
+
+    /// <summary>Opens MALP. When that fails, it goes to the error log and the person is told. False says that MALP must end.</summary>
+    public bool Start(Action open, Action<string> tell)
+    {
+        try
+        {
+            open();
+            return true;
+        }
+        catch (Exception e) when (e is not OutOfMemoryException) { _log.Write("Start", e); }
+        try { tell(NotStarted); }
+        catch (Exception e) when (e is not OutOfMemoryException) { _log.Write("Start", e); }   // it still ends
+        return false;
+    }
 
     /// <inheritdoc/>
     public void Dispose()

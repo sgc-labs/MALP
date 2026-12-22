@@ -17,7 +17,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="33" />
-                    <ColumnDefinition x:Name="GraphColumn" Width="176" />
+                    <ColumnDefinition x:Name="GraphColumn" Width="*" />
                 </Grid.ColumnDefinitions>
                 <!-- each hidden text is the widest its cell can hold, so the window keeps its size as the figures change -->
                 <Grid>

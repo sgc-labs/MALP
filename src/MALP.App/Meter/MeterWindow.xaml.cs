@@ -26,6 +26,10 @@ internal sealed partial class MeterWindow : Window, IMeterView
     internal static readonly TimeSpan Flash = TimeSpan.FromMilliseconds(600);
 
     private const double FlashOpacity = 0.9;
+    private const double FamilyWidth = 420;     // the width the family's small windows share, so they line up
+    private const double MostFamilyGrowth = 1.5;
+    private const double SmallestGraph = 113;   // room for its longest label in an automatic unit, "Down max 500 Mbps"
+    private const double SmallestGraphInOneUnit = 128;   // and in a unit chosen by the person, "Down max 200,000 KB/s"
     private const string Blank = " ";   // keeps the line's height
     private const string NoFigure = "–";
     private const int MostUnits = 3;
@@ -282,14 +286,18 @@ internal sealed partial class MeterWindow : Window, IMeterView
         KeyFrames = { new SplineDoubleKeyFrame(to, KeyTime.FromTimeSpan(time), ease) },
     };
 
-    // the labels and units stand on the figures' line, and the graph grows with the text
+    // the labels and units stand on the figures' line, and the graph has what the figures leave of the width; only the largest text makes the meter wider than the family's windows
     private void LayOutText()
     {
         double grown = TextScale.Factor, drop = 7 * grown;
         foreach (TextBlock text in (TextBlock[])[DownLabel, UpLabel, DownUnit, UpUnit]) { text.Margin = new Thickness(text.Margin.Left, drop, text.Margin.Right, 0); }
         foreach (Ellipse key in (Ellipse[])[DownKey, UpKey]) { key.Margin = new Thickness(0, drop + (2 * grown), 8, 0); }
-        GraphColumn.Width = new GridLength(176 * TextScale.GrowthFor(grown));
+        Root.MinWidth = FamilyWidth * Math.Min(grown, MostFamilyGrowth);
+        SizeGraph();
     }
+
+    private void SizeGraph() =>
+        GraphColumn.MinWidth = TextScale.Factor * (_widestUnit.Length == 0 || RateUnits.IsAutomatic(_widestUnit) ? SmallestGraph : SmallestGraphInOneUnit);
 
     private void Paint()
     {
@@ -335,6 +343,7 @@ internal sealed partial class MeterWindow : Window, IMeterView
     {
         if (_face.Unit.Length == 0 || _face.Unit == _widestUnit) { return; }
         _widestUnit = _face.Unit;
+        SizeGraph();
         WidestFigure.Text = _face.Unit == "KB/s" ? "888,888" : RateUnits.WidestFigure;   // a gigabit line in KB/s has six digits
         WidestTotals.Text = Totals("88.8 MB", "88.8 MB");
         IReadOnlyList<string> labels = RateUnits.IsAutomatic(_face.Unit) ? RateUnits.Labels(RateUnits.FamilyOf(_face.Unit) ?? RateFamily.Bits) : [_face.Unit];

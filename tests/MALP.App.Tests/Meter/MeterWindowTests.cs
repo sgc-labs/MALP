@@ -60,6 +60,7 @@ public class MeterWindowTests
         using Shown meter = new();
         meter.Window.Show(new MeterFace(null, Nothing, Nothing, unit, false));
         Size first = meter.Size();
+        double graph = meter.Window.Graph.ActualWidth;   // figures that grew would take room from the graph first
 
         foreach (double rate in (double[])[0, 12, 999e3, 1.24e8, 9.9e8])
         {
@@ -67,11 +68,49 @@ public class MeterWindowTests
             {
                 meter.Window.Show(Face(rate, rate, unit, separate, "A network adapter with a name far longer than there is room for in the meter"));
                 Assert.Equal(first, meter.Size());
+                Assert.Equal(graph, meter.Window.Graph.ActualWidth);
             }
         }
 
         meter.Window.Show(new MeterFace(Reading(0, 0) with { Connected = false }, Nothing, Nothing, unit, false));
         Assert.Equal(first, meter.Size());
+    });
+
+    [Theory]
+    [InlineData(100, 420)]
+    [InlineData(125, 525)]
+    [InlineData(150, 630)]
+    public void ItIsAsWideAsTheFamilysWindowsInEveryUnit(int text, double wide) => Sta.Run(() =>
+    {
+        using IDisposable size = Forced.TextSize(text);
+        foreach (string unit in MeterSettings.Units)
+        {
+            using Shown meter = new();
+            meter.Window.Show(Face(9.9e8, 9.9e8, unit));
+
+            Assert.InRange(meter.Size().Width, wide - 1, wide + 1);   // rounded to whole pixels of the screen
+        }
+    });
+
+    [Theory]
+    [InlineData(100, Auto, 3e7, "Down max 500 Mbps", 420)]
+    [InlineData(175, Auto, 3e7, "Down max 500 Mbps", 630)]
+    [InlineData(200, Auto, 3e7, "Down max 500 Mbps", 660)]
+    [InlineData(225, Auto, 3e7, "Down max 500 Mbps", 730)]
+    [InlineData(100, "KB/s", 1.24e8, "Down max 200,000 KB/s", 420)]
+    [InlineData(225, "KB/s", 1.24e8, "Down max 200,000 KB/s", 800)]
+    [InlineData(225, "Mbps", 1.24e8, "Down max 2,000 Mbps", 760)]
+    public void LargeTextMakesItWiderOnlyToKeepTheGraphsLabelWhole(int text, string unit, double rate, string says, double most) => Sta.Run(() =>
+    {
+        using IDisposable size = Forced.TextSize(text);
+        using Shown meter = new();
+        meter.Window.Show(Face(rate, rate, unit, separate: true));
+
+        Assert.InRange(meter.Size().Width, 0, most + 1);
+        Assert.Contains(says, meter.Window.Graph.ScaleLabels);
+        TextBlock label = new() { Text = says, FontFamily = meter.Window.FontFamily, FontSize = 12 * text / 100.0 };
+        label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        Assert.True(meter.Window.Graph.ActualWidth >= label.DesiredSize.Width);
     });
 
     [Fact]

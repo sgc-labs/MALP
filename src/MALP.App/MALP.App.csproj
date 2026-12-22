@@ -9,6 +9,19 @@
     <InternalsVisibleTo Include="MALP.App.Tests" />
   </ItemGroup>
 
+  <!-- The tray mark, drawn by hand for each size and look (assets/logo-malp/tray-spec.md) -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\assets\logo-malp\src\map-16.txt" LogicalName="MALP.maps.map-16.txt" />
+    <EmbeddedResource Include="..\..\assets\logo-malp\src\map-20.txt" LogicalName="MALP.maps.map-20.txt" />
+    <EmbeddedResource Include="..\..\assets\logo-malp\src\map-24.txt" LogicalName="MALP.maps.map-24.txt" />
+    <EmbeddedResource Include="..\..\assets\logo-malp\src\map-16-light.txt" LogicalName="MALP.maps.map-16-light.txt" />
+    <EmbeddedResource Include="..\..\assets\logo-malp\src\map-20-light.txt" LogicalName="MALP.maps.map-20-light.txt" />
+    <EmbeddedResource Include="..\..\assets\logo-malp\src\map-24-light.txt" LogicalName="MALP.maps.map-24-light.txt" />
+    <EmbeddedResource Include="..\..\assets\logo-malp\src\map-mono-16.txt" LogicalName="MALP.maps.map-mono-16.txt" />
+    <EmbeddedResource Include="..\..\assets\logo-malp\src\map-mono-20.txt" LogicalName="MALP.maps.map-mono-20.txt" />
+    <EmbeddedResource Include="..\..\assets\logo-malp\src\map-mono-24.txt" LogicalName="MALP.maps.map-mono-24.txt" />
+  </ItemGroup>
+
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>

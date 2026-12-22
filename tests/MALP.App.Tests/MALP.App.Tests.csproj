@@ -1,7 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The tests of MALP's own program (issue sgc-labs/Chappaai#208): what it builds and says about itself, and its assets. MALP's window is empty so far. UseWPF only because the test support
-       is a WPF library. -->
+  <!-- The tests of MALP's own program (issue sgc-labs/Chappaai#208): what it builds and says about itself, its assets, its settings and its meter. -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>
     <UseWPF>true</UseWPF>
@@ -21,8 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="$(SgcRoot)tests\Sgc.TestSupport\Sgc.TestSupport.csproj" />
-    <!-- not used by the code: built first, so the program's own output is checked -->
-    <ProjectReference Include="..\..\src\MALP.App\MALP.App.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\src\MALP.App\MALP.App.csproj" />
   </ItemGroup>
 
 </Project>

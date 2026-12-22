@@ -4,6 +4,10 @@
     <ProjectReference Include="$(SgcRoot)src\Sgc.Core\Sgc.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="MALP.App.Tests" />
+  </ItemGroup>
+
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>

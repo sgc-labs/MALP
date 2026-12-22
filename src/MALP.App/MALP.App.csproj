@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="$(SgcRoot)src\Sgc.Core\Sgc.Core.csproj" />
+    <ProjectReference Include="$(SgcRoot)src\Sgc.Shell\Sgc.Shell.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -55,6 +55,7 @@ obj/
 # the shared library, a git submodule (docs/repo-split-plan.md), and the script that keeps this repository's copies of its files equal to the library's
 # and this repository's README
 !/README.md
+!/PRIVACY.md
 !/SECURITY.md
 !/CONTRIBUTING.md
 !/.gitmodules

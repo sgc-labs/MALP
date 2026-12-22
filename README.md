@@ -7,17 +7,24 @@
 
 **MALP: Monitor for Activity, Latency and Ping.** An internet speed monitor for Windows.
 
-> Just started: the app is an empty window so far, and there is no download.
+> Not released yet: there is no download. The live meter works if you build it yourself.
+
+## What it does
+
+- Shows this PC's download and upload, with a graph of the last 40 seconds
+- Flashes when the speed stays above a level you set
+- Stays on top if you want it to, and steps aside for full-screen apps
+
+It runs no speed tests: it counts what this PC already sends and receives, and sends nothing itself.
+What it keeps on your PC is in [PRIVACY.md](PRIVACY.md).
 
 ## What it will do
 
-- Show this PC's download and upload
 - Show how good the connection is, and when it was down
 - Keep track of a monthly data allowance
 
-It will run no speed tests: it will count what this PC already sends and receives. If you turn on its connection checks,
-it will also send small ones to your router and your provider's first router. To find the second, it will regularly send a few towards
-Cloudflare's 1.1.1.1, which may reach it.
+If you turn on the connection checks once they are there, MALP will send small ones to your router and your provider's first
+router. To find the second, it will regularly send a few towards Cloudflare's 1.1.1.1, which may reach it.
 
 ## Build and test
 

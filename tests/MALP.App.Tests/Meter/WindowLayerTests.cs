@@ -38,8 +38,10 @@ public class WindowLayerTests
     }
 
     /// <summary>Windows can leave the keyboard with the program that had it, so that window does not count until it has been left.</summary>
-    [Fact]
-    public void ItStaysForwardUntilAnotherWindowComesToTheFront()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ItStaysForwardUntilAnotherWindowComesToTheFront(bool sameAsBefore)
     {
         Order order = new() { Now = (Browser, false) };
         WindowLayer layer = new(order);
@@ -47,10 +49,13 @@ public class WindowLayerTests
         layer.Forward();
         layer.Check();
         Assert.False(layer.Behind);
+        order.Now = (0, false);   // between two windows
+        layer.Check();
+        Assert.False(layer.Behind);
         order.Now = (Widget, true);
         layer.Check();
         Assert.False(layer.Behind);
-        order.Now = (Letter, false);
+        order.Now = (sameAsBefore ? Browser : Letter, false);
         layer.Check();
         Assert.True(layer.Behind);
         Assert.Equal("behind", order.Taken()[^1]);
@@ -59,14 +64,38 @@ public class WindowLayerTests
     }
 
     [Fact]
-    public void LosingTheKeyboardSendsItBehindAtOnce()
+    public void AskedForWithNoWindowInFrontItWaitsForTheFirst()
     {
         Order order = new();
         WindowLayer layer = new(order);
         layer.Set(keepOnTop: false);
         layer.Forward();
-        layer.Deactivated();
+        order.Now = (Browser, false);
+        layer.Check();
+        Assert.False(layer.Behind);
+        order.Now = (Letter, false);
+        layer.Check();
         Assert.True(layer.Behind);
+    }
+
+    /// <summary>A press on the tray icon gives the taskbar the front before the click arrives.</summary>
+    [Fact]
+    public void ItCountsAsInFrontForAMomentAfterItWentBehind()
+    {
+        TimeSpan now = TimeSpan.Zero;
+        Order order = new();
+        WindowLayer layer = new(order, () => now);
+        layer.Set(keepOnTop: false);
+        Assert.False(layer.InFront);
+        order.Now = (Widget, true);
+        layer.Forward();
+        Assert.True(layer.InFront);
+        order.Now = (Browser, false);
+        layer.Check();
+        Assert.True(layer.Behind);
+        Assert.True(layer.InFront);
+        now += WindowLayer.ClickTime;
+        Assert.False(layer.InFront);
     }
 
     [Fact]
@@ -79,7 +108,6 @@ public class WindowLayerTests
         layer.Forward(() => order.Did.Add("shown"));
         order.Now = (Letter, false);
         layer.Check();
-        layer.Deactivated();
         Assert.Equal(["shown"], order.Taken());
         Assert.False(layer.Behind);
     }
@@ -106,6 +134,9 @@ public class WindowLayerTests
             layer.Forward();
             Assert.True(IsAbove(mine, theirs));
             Assert.False(widget.Topmost);
+
+            layer.Set(keepOnTop: false);
+            Assert.True(IsAbove(theirs, mine));
 
             layer.Set(keepOnTop: true);
             _ = SetWindowPos(theirs, 0, 0, 0, 0, 0, 0x0013);

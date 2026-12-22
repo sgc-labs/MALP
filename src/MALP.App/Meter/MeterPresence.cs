@@ -49,17 +49,17 @@ internal sealed class MeterPresence(IMeterView view, WindowLayer layer, FullScre
         if (!away && view.IsVisible) { view.FadeOut(); }
     }
 
-    /// <summary>A click on the tray icon. A widget that is out of the way of a full-screen app counts as hidden.</summary>
+    /// <summary>A click on the tray icon hides the widget only when it is in front. One behind other windows comes forward: it may be covered. One that is out of the way of a full-screen app counts as hidden.</summary>
     public void Switch()
     {
-        if (view.IsVisible && settings.ShowMeter) { Hide(); } else { Show(); }
+        if (view.IsVisible && settings.ShowMeter && layer.InFront) { Hide(); } else { Show(); }
     }
 
     /// <summary>A press on the widget, so that dragging it does not take it under other windows.</summary>
     public void Pressed() => layer.Forward();
 
-    /// <summary>Another window has the keyboard now.</summary>
-    public void Deactivated() => layer.Deactivated();
+    /// <summary>The widget has lost the keyboard, and Windows has settled which window is in front.</summary>
+    public void FrontChanged() => layer.Check();
 
     /// <summary>The person changed how the widget sits among other windows.</summary>
     public void KeepOnTopChanged() => layer.Set(settings.KeepOnTop);
@@ -80,6 +80,6 @@ internal sealed class MeterPresence(IMeterView view, WindowLayer layer, FullScre
     {
         if (settings.ShowMeter == shown) { return; }
         settings.ShowMeter = shown;
-        _ = settings.Save();   // a failed save is in the error log, and the choice still holds until MALP closes
+        _ = settings.Save();   // not saved, the choice still holds until MALP closes
     }
 }

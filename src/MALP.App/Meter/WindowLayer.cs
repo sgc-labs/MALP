@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 SGC Labs contributors
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -26,18 +27,29 @@ internal interface IWindowOrder
 /// Where the widget sits among other windows: always on top, or behind them all until the person asks for it.
 /// Asked for, it stays in front until another program's window comes forward.
 /// </summary>
-internal sealed class WindowLayer(IWindowOrder order)
+/// <param name="order">The window's place, as Windows keeps it.</param>
+/// <param name="clock">For tests: a clock that only goes forward. <see cref="Stopwatch"/> if omitted.</param>
+internal sealed class WindowLayer(IWindowOrder order, Func<TimeSpan>? clock = null)
 {
+    /// <summary>A press on the tray icon first gives the taskbar the front, so the widget goes behind just before the click arrives.</summary>
+    internal static readonly TimeSpan ClickTime = TimeSpan.FromSeconds(1);
+
+    private readonly Func<TimeSpan> _clock = clock ?? (() => Stopwatch.GetElapsedTime(0));
     private nint _frontThen;
+    private TimeSpan? _left;
 
     public bool KeepOnTop { get; private set; }
 
     public bool Behind { get; private set; }
 
+    /// <summary>Whether the person had the widget in front of them when they clicked the tray icon.</summary>
+    public bool InFront => !Behind || (_left is { } left && _clock() - left < ClickTime);
+
     /// <summary>The person's choice, at the start and whenever it changes.</summary>
     public void Set(bool keepOnTop)
     {
         KeepOnTop = keepOnTop;
+        _left = null;
         if (keepOnTop) { Hold(false); }
         order.OnTop(keepOnTop);
         if (!keepOnTop) { Hold(true); }
@@ -54,18 +66,18 @@ internal sealed class WindowLayer(IWindowOrder order)
         _frontThen = order.Front().Window;   // Windows may refuse the keyboard, so this can be another program's window
     }
 
-    /// <summary>Once a sample: the widget goes back behind when another program's window has come to the front.</summary>
+    /// <summary>Once a sample, and when the widget loses the keyboard: it goes back behind when another program's window has come to the front.</summary>
     public void Check()
     {
         if (KeepOnTop || Behind) { return; }
         (nint window, bool ours) = order.Front();
-        if (window != _frontThen && !ours) { Hold(true); }
-    }
-
-    /// <summary>The widget had the keyboard and lost it.</summary>
-    public void Deactivated()
-    {
-        if (!KeepOnTop && !Behind) { Hold(true); }
+        if (window == 0) { return; }   // Windows is between two windows
+        if (ours || _frontThen == 0) { _frontThen = window; }   // one of MALP's: the window that was in front then has been left
+        else if (window != _frontThen)
+        {
+            Hold(true);
+            _left = _clock();
+        }
     }
 
     private void Hold(bool behind)

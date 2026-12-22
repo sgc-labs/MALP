@@ -38,9 +38,22 @@ public sealed class MeterPresenceTests : IDisposable
         Assert.Equal(shown ? ["quiet"] : [], _view.Did);
     }
 
+    /// <summary>It may be covered, and then a click that hid it would look like one that did nothing.</summary>
+    [Fact]
+    public void AClickBringsAWidgetThatIsBehindForward()
+    {
+        _presence.Start();
+        _presence.Switch();
+        Assert.Equal("open", _view.Did[^1]);
+        Assert.False(_desktop.Held);
+        _presence.Switch();
+        Assert.Equal("fade", _view.Did[^1]);
+    }
+
     [Fact]
     public void HidingIsRememberedAndTheNextClickShows()
     {
+        _settings.KeepOnTop = true;
         _presence.Start();
         _presence.Switch();
         Assert.Equal("fade", _view.Did[^1]);
@@ -102,7 +115,8 @@ public sealed class MeterPresenceTests : IDisposable
         Assert.True(_desktop.Held);
         _presence.Show();
         Assert.False(_desktop.Held);
-        _presence.Deactivated();
+        _desktop.FrontWindow = 60;
+        _presence.FrontChanged();
         Assert.True(_desktop.Held);
         _presence.Pressed();
         Assert.False(_desktop.Held);

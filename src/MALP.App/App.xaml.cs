@@ -64,6 +64,7 @@ public partial class App : Application, IDisposable
         if (!_shell.Start(args)) { Shutdown(); return; }
         _meter!.Close = _shell.CloseApp;
         _meter.Start();
+        if (!AppShell.StartsInTray(args)) { _meter.Greet(); }
     }
 
     /// <inheritdoc/>

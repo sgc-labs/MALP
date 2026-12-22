@@ -9,7 +9,6 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using Sgc.Shell;
 using Sgc.Shell.Design;
@@ -134,37 +133,18 @@ public sealed class AboutWindowTests : IDisposable
         Assert.InRange(open.Window.AWhat.Text.Split(' ').Length, 1, 14);
     });
 
-    /// <summary>Draws the window in each look for a person to see, when MALP_DESIGN_OUT names a folder.</summary>
     [Fact]
-    public void ThePicturesAreDrawn()
+    public void ThePicturesAreDrawn() => Pictures.Draw("about", ["plain", "all"], (state, mode, draw) =>
     {
-        if (Environment.GetEnvironmentVariable("MALP_DESIGN_OUT") is not { Length: > 0 } folder) { return; }
-        _ = Directory.CreateDirectory(folder);
-        foreach (BrandMode mode in Enum.GetValues<BrandMode>())
+        using Open open = new(_folder, mode);
+        if (state == "all")
         {
-            foreach ((int text, double scale) in ((int, double)[])[(100, 1), (100, 1.5), (225, 1)])
-            {
-                foreach (string state in (string[])["plain", "all"])
-                {
-                    Sta.Run(() =>
-                    {
-                        using IDisposable size = Forced.TextSize(text), contrast = Forced.Contrast(mode == BrandMode.HighContrast);
-                        using Open open = new(_folder, mode);
-                        if (state == "all")
-                        {
-                            open.Fails = true;
-                            Click(open.Window.ASource);
-                            open.Window.ASmallPrint.IsExpanded = true;
-                        }
-                        Looks.Settle(open.Window);
-                        PngBitmapEncoder png = new() { Frames = { BitmapFrame.Create(Looks.Picture(open.Window, scale, mode == BrandMode.Light ? Color.FromRgb(0xF3, 0xF3, 0xF3) : mode == BrandMode.Dark ? Color.FromRgb(0x20, 0x20, 0x20) : Colors.Black)) } };
-                        using FileStream file = File.Create(Path.Combine(folder, $"about-{state}-{mode}-{scale * 100}-text{text}.png".ToLowerInvariant()));
-                        png.Save(file);
-                    });
-                }
-            }
+            open.Fails = true;
+            Click(open.Window.ASource);
+            open.Window.ASmallPrint.IsExpanded = true;
         }
-    }
+        draw(open.Window);
+    });
 
     private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
 

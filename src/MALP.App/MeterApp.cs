@@ -3,6 +3,7 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using MALP.App.Meter;
@@ -19,11 +20,14 @@ namespace MALP.App;
 internal sealed class MeterApp : IDisposable
 {
     internal const string ShortcutTaken = "Another app was using Ctrl+Alt+Shift+M when MALP started";
+    internal const string WelcomeTitle = "Welcome to MALP";
+    internal const string WelcomeText = "MALP shows your internet speed at the bottom right of your screen. Right-click it for the menu.";
     internal const string SettingsUnread = "MALP could not read its settings file. Changes are not saved.";
 
     private static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(1);
 
     private readonly MeterSettings _settings;
+    private readonly IScreens _screens;
     private readonly WindowOrder _order;
     private readonly MeterPresence _presence;
     private readonly MeterSampler _sampler;
@@ -40,7 +44,7 @@ internal sealed class MeterApp : IDisposable
 
     public MeterApp(MeterSettings settings, MeterWindow window, IAdapterCounters counters, IScreens screens, Action<string, Exception> logError)
     {
-        (_settings, Window, _logError, _adapter, _unit) = (settings, window, logError, settings.Adapter, settings.Unit);
+        (_settings, Window, _screens, _logError, _adapter, _unit) = (settings, window, screens, logError, settings.Adapter, settings.Unit);
         Draw();
         _ = new WindowInteropHelper(window).EnsureHandle();   // its saved place is put back here, before it is ever shown
         _order = new WindowOrder(window);
@@ -61,6 +65,9 @@ internal sealed class MeterApp : IDisposable
     /// <summary>The About window, while it is open.</summary>
     public AboutWindow? About { get; private set; }
 
+    /// <summary>The first-run note, while it is open.</summary>
+    public ConfirmWindow? Welcome { get; private set; }
+
     /// <summary>The icon by the clock, once there is one.</summary>
     public MeterTray? Tray { get; set; }
 
@@ -75,6 +82,22 @@ internal sealed class MeterApp : IDisposable
         _timer.Start();
         _shortcut = new HotKey(ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift, Key.M, OnShortcut);
         Window.Notice = string.Join(Environment.NewLine, ((string[])[_shortcut.Registered ? "" : ShortcutTaken, _settings.Unreadable.Length > 0 ? SettingsUnread : ""]).Where(static line => line.Length > 0));
+    }
+
+    /// <summary>
+    /// The first-run note, once ever. It waits for the next start when it would come over something else, and it is not a dialog: that would switch off the meter it speaks of.
+    /// </summary>
+    public void Greet()
+    {
+        if (_ended || _settings.WelcomeShown || _settings.Unreadable.Length > 0 || !Window.IsVisible || Settings is not null
+            || FullScreenAside.MonitorTaken(_screens.Front(), Environment.ProcessId) is not null) { return; }
+        _settings.WelcomeShown = true;
+        _ = _settings.Save();
+        Welcome = ConfirmWindow.Notice("MALP", WelcomeTitle, WelcomeText, null);
+        Welcome.ShowInTaskbar = true;   // it has no window to stay in front of
+        Welcome.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((_, _) => Welcome?.Close()));   // its button closes a dialog only
+        Welcome.Closed += (_, _) => Welcome = null;
+        Welcome.Show();
     }
 
     public void ShowMeter()
@@ -147,6 +170,7 @@ internal sealed class MeterApp : IDisposable
         _ended = true;
         Settings?.Close();
         About?.Close();
+        Welcome?.Close();
         _ = _timer.DisposeAsync().AsTask().Wait(LongestWait);
         _shortcut?.Dispose();
         _order.Dispose();

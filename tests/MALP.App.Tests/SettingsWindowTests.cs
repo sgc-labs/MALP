@@ -8,7 +8,6 @@ using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using MALP.App.Meter;
 using Sgc.Core;
 using Sgc.Shell;
@@ -250,32 +249,13 @@ public sealed class SettingsWindowTests : IDisposable
         Assert.DoesNotContain("please", said, StringComparison.OrdinalIgnoreCase);
     });
 
-    /// <summary>Draws the window in each look for a person to see, when MALP_DESIGN_OUT names a folder.</summary>
     [Fact]
-    public void ThePicturesAreDrawn()
+    public void ThePicturesAreDrawn() => Pictures.Draw("settings", ["plain", "all"], (state, mode, draw) =>
     {
-        if (Environment.GetEnvironmentVariable("MALP_DESIGN_OUT") is not { Length: > 0 } folder) { return; }
-        _ = Directory.CreateDirectory(folder);
-        foreach (BrandMode mode in Enum.GetValues<BrandMode>())
-        {
-            foreach ((int text, double scale) in ((int, double)[])[(100, 1), (100, 1.5), (225, 1)])
-            {
-                foreach (string state in (string[])["plain", "all"])
-                {
-                    Sta.Run(() =>
-                    {
-                        using IDisposable size = Forced.TextSize(text);
-                        using Open open = new(_folder, settings => (settings.KeepOnTop, settings.AlertBytesPerSecond, settings.SeparateScales) = (state == "all", state == "all" ? 5e6 : 0, state == "all"), mode);
-                        if (state == "all") { open.Window.ACustom.Text = "0"; }
-                        Looks.Settle(open.Window);
-                        PngBitmapEncoder png = new() { Frames = { BitmapFrame.Create(Looks.Picture(open.Window, scale, mode == BrandMode.Light ? Color.FromRgb(0xF3, 0xF3, 0xF3) : mode == BrandMode.Dark ? Color.FromRgb(0x20, 0x20, 0x20) : Colors.Black)) } };
-                        using FileStream file = File.Create(Path.Combine(folder, $"settings-{state}-{mode}-{scale * 100}-text{text}.png".ToLowerInvariant()));
-                        png.Save(file);
-                    });
-                }
-            }
-        }
-    }
+        using Open open = new(_folder, settings => (settings.KeepOnTop, settings.AlertBytesPerSecond, settings.SeparateScales) = (state == "all", state == "all" ? 5e6 : 0, state == "all"), mode);
+        if (state == "all") { open.Window.ACustom.Text = "0"; }
+        draw(open.Window);
+    });
 
     private static string Menu(ChoiceButton button) => string.Join("|", button.Choices().Select(static c => c.Words + (c.Chosen == true ? "*" : "")));
 

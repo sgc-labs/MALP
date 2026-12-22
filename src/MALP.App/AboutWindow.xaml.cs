@@ -61,7 +61,7 @@ internal sealed partial class AboutWindow : Window
     {
         string path = Path.Combine(programDir, file);
         return File.Exists(path)
-            ? new(Path.Combine(Environment.SystemDirectory, "notepad.exe")) { UseShellExecute = false, ArgumentList = { path } }
+            ? new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "notepad.exe")) { UseShellExecute = false, ArgumentList = { path } }
             : Online(online);
     }
 

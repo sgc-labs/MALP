@@ -5,6 +5,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using MALP.App.Meter;
 using MALP.App.Tray;
 using Sgc.Core;
@@ -309,6 +310,83 @@ public sealed class MeterAppTests : IDisposable
         Assert.Null(malp.App.About);
     });
 
+    [Fact]
+    public void AChangeOfLookReachesAnOpenAbout() => Sta.Run(() =>
+    {
+        using Running malp = new(_folder);
+        malp.App.Start();
+        malp.App.OpenAbout();
+        UIElement before = malp.App.About!.AMark.Child;
+        malp.App.RefreshLook();
+        Assert.NotSame(before, malp.App.About.AMark.Child);
+    });
+
+    [Fact]
+    public void TheWelcomeIsShownOnceEver() => Sta.Run(() =>
+    {
+        using (Running first = new(_folder))
+        {
+            first.App.Start();
+            first.App.Greet();
+            ConfirmWindow note = first.App.Welcome!;
+            Assert.Equal((MeterApp.WelcomeTitle, MeterApp.WelcomeText), (note.Copy.Question, note.Copy.Line));
+            Assert.True(note.IsVisible && note.ShowInTaskbar);
+            _ = Looks.Press(note, Key.Escape);
+            Assert.Null(first.App.Welcome);
+            first.App.Greet();
+            Assert.Null(first.App.Welcome);
+        }
+        using Running next = new(_folder);
+        next.App.Start();
+        next.App.Greet();
+        Assert.Null(next.App.Welcome);
+    });
+
+    [Fact]
+    public void TheWelcomeClosesByItsButtonAndWithTheApp() => Sta.Run(() =>
+    {
+        using Running malp = new(_folder);
+        malp.App.Start();
+        malp.App.Greet();
+        Button close = Assert.Single(Looks.Walk(malp.App.Welcome!).OfType<Button>(), static button => button.IsVisible);
+        close.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        Assert.Null(malp.App.Welcome);
+
+        malp.Settings.WelcomeShown = false;
+        malp.App.Greet();
+        Assert.NotNull(malp.App.Welcome);
+        malp.App.Dispose();
+        Assert.Null(malp.App.Welcome);
+    });
+
+    [Fact]
+    public void TheWelcomeIsDrawn() => Pictures.Draw("welcome", ["note"], static (_, mode, draw) =>
+    {
+        ConfirmWindow note = ConfirmWindow.Notice("MALP", MeterApp.WelcomeTitle, MeterApp.WelcomeText, null);
+        BrandTheme.Use(note, mode);
+        Looks.ShowOutOfSight(note);
+        draw(note);
+        note.Close();
+    });
+
+    [Theory]
+    [InlineData("the meter is hidden")]
+    [InlineData("Settings are open")]
+    [InlineData("a full-screen app is in front")]
+    [InlineData("the settings file cannot be read")]
+    public void TheWelcomeWaitsWhen(string reason) => Sta.Run(() =>
+    {
+        if (reason == "the settings file cannot be read") { File.WriteAllText(Path.Combine(_folder, "settings.json"), "{ not json"); }
+        ScreenArea all = new(0, 0, 1920, 1080);
+        using Running malp = new(_folder, settings => settings.ShowMeter = reason != "the meter is hidden",
+            front: reason == "a full-screen app is in front" ? new FrontWindow(1, "Game", false, all, 1, all, false) : null);
+        malp.App.Start();
+        if (reason == "Settings are open") { malp.App.OpenSettings(); }
+        malp.App.Greet();
+        Assert.Null(malp.App.Welcome);
+        Assert.False(malp.Settings.WelcomeShown);   // so the next start shows it
+    });
+
     private static void Choose(ContextMenu menu, string words) =>
         menu.Items.OfType<MenuItem>().Single(item => (string)item.Header == words).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
 
@@ -320,7 +398,7 @@ public sealed class MeterAppTests : IDisposable
         private readonly IDisposable _places, _still, _theme;
         private readonly MeterTray _tray;
 
-        public Running(string folder, Action<MeterSettings>? set = null, IAdapterCounters? counters = null)
+        public Running(string folder, Action<MeterSettings>? set = null, IAdapterCounters? counters = null, FrontWindow? front = null)
         {
             (_places, _still, _theme) = (Forced.Places(Path.Combine(folder, "windows.json")), Forced.Still(true), Forced.Theme(BrandMode.Light));
             Settings = new MeterSettings(folder);
@@ -329,7 +407,7 @@ public sealed class MeterAppTests : IDisposable
             MeterWindow window = new(static () => false);
             BrandTheme.Use(window, BrandMode.Light);
             window.Resources["Brand.ChartSecond"] = System.Windows.Media.Brushes.OrangeRed;
-            App = new MeterApp(Settings, window, counters ?? new NoAdapters(), new NoScreens(), static (_, _) => { });
+            App = new MeterApp(Settings, window, counters ?? new NoAdapters(), new Screens(front), static (_, _) => { });
             Host = new MeterHost(App);
             Host.Closing += OnClosing;
             App.Tray = _tray = new MeterTray(Icon, App.SwitchMeter, App.ShowMeter, () => App.MakeMenu(App.Close), static () => new TrayLook(false, false, default, default, 16));
@@ -385,9 +463,9 @@ public sealed class MeterAppTests : IDisposable
         public ByteCounts? Read(string id) => id == "one" ? new(_bytes += 1_000_000, 0) : new(0, 0);
     }
 
-    private sealed class NoScreens : IScreens
+    private sealed class Screens(FrontWindow? front) : IScreens
     {
-        public FrontWindow? Front() => null;
+        public FrontWindow? Front() => front;
 
         public nint MonitorOf(nint window) => 1;
     }

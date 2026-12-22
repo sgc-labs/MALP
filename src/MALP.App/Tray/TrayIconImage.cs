@@ -18,9 +18,11 @@ internal static class TrayIconImage
     /// <summary>The pixel maps and their colours, read once from the program itself.</summary>
     internal static TrayMarkSet Marks => Set.Value;
 
-    /// <summary>The picture as a Windows icon, because the tray library takes only that. A null level draws no badge. Each icon owns a handle, so make only a few, once.</summary>
-    internal static System.Drawing.Icon RenderIcon(SummaryLevel? level, TrayLook look) =>
-        level is { } shown ? TrayIconPainter.RenderIcon(Marks, shown, look) : TrayIconPainter.RenderIcon(Marks, look);
+    /// <summary>The picture as a Windows icon, because the tray library takes only that. Each icon owns a handle, so make only a few, once.</summary>
+    /// <param name="connected">As <see cref="TrayText.For"/> takes it. Only "Not connected" has a badge, because a badge needs its state in words beside it and the other tooltips name none.</param>
+    /// <param name="look">The taskbar it is drawn for.</param>
+    internal static System.Drawing.Icon RenderIcon(bool? connected, TrayLook look) =>
+        connected == false ? TrayIconPainter.RenderIcon(Marks, SummaryLevel.Problem, look) : TrayIconPainter.RenderIcon(Marks, look);
 
     private static TrayMarkSet Load()
     {

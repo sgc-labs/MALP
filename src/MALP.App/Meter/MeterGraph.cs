@@ -92,7 +92,7 @@ internal sealed class MeterGraph : FrameworkElement
     /// <summary>Whether a high contrast theme is on, asked at each drawing. A test may answer instead.</summary>
     internal Func<bool> HighContrast { get; init; } = static () => Contrast.IsHigh;
 
-    /// <summary>What is written in the corners now: one label on a shared scale, two on separate ones, none when empty.</summary>
+    /// <summary>The scale in words: one label on a shared scale, two on separate ones, none when empty. Written in the corners where there is room.</summary>
     public IReadOnlyList<string> ScaleLabels => _down.Count == 0 ? [] : _separate ? [_downLabel, _upLabel] : [_downLabel];
 
     /// <summary>The top of the download plot in bytes a second, once any change of scale has settled.</summary>
@@ -161,9 +161,10 @@ internal sealed class MeterGraph : FrameworkElement
             double pixel = 1 / dpi.DpiScaleY, foot = Math.Floor((at.Bottom - pixel) / pixel) * pixel;
             drawingContext.DrawRectangle(BaselineBrush, null, new Rect(at.Left, foot, at.Width, pixel));
             FormattedText? text = label.Length == 0 ? null : new(label, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(FontFamily, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), FontSize, Foreground, dpi.PixelsPerDip) { MaxTextWidth = at.Width, MaxLineCount = 1, Trimming = TextTrimming.CharacterEllipsis };
-            // the scale always leaves room above the highest point; the label takes that first, and only the rest of its height from the plot
+            // the scale always leaves room above the highest point; the label takes that first, and only the rest of its height from the plot. One that would take over half the plot is left out
             double full = foot - 1 - at.Top, taken = text is null ? 0 : Math.Max(0, (text.Height + 2 - (Headroom * full)) / (1 - Headroom));
-            Rect plot = new(at.Left, at.Top + Math.Min(taken, full / 2), at.Width - DotRoom, full - Math.Min(taken, full / 2));
+            if (taken > full / 2) { (text, taken) = (null, 0); }
+            Rect plot = new(at.Left, at.Top + taken, at.Width - DotRoom, full - taken);
             foreach ((IReadOnlyList<double> rates, double top, Brush? brush, bool dashed) in series) { Line(plot, foot, rates, top, brush, dashed); }
             if (text is not null) { drawingContext.DrawText(text, at.TopLeft); }
         }

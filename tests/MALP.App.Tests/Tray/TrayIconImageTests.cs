@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 SGC Labs contributors
+using System.Globalization;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using MALP.App.Tray;
@@ -12,7 +13,7 @@ namespace MALP.App.Tests.Tray;
 public sealed class TrayIconImageTests
 {
     private static readonly int[] Sizes = [16, 20, 24, 32];
-    private static readonly SummaryLevel?[] Levels = [null, .. Enum.GetValues<SummaryLevel>().Select(l => (SummaryLevel?)l)];
+    private static readonly bool?[] Connections = [null, true, false];
 
     [Theory]
     [InlineData(16, false)]
@@ -38,6 +39,15 @@ public sealed class TrayIconImageTests
             }
         }
     });
+
+    /// <summary>The colours of assets\logo-malp\tray-spec.md.</summary>
+    [Fact]
+    public void TheColoursAreThoseOfTheSpecification()
+    {
+        TrayMarkLook dark = TrayIconImage.Marks.Dark, light = TrayIconImage.Marks.Light;
+        Assert.Equal(["#FF338CED", "#FFE76624", "#FFF2F4F6", "#FFA3A9AF"], "BOWS".Select(c => dark.ColourOf(c).ToString(CultureInfo.InvariantCulture)));
+        Assert.Equal(["#FF338CED", "#FFE76624", "#FF2B3037", "#FF6B737C"], "BODL".Select(c => light.ColourOf(c).ToString(CultureInfo.InvariantCulture)));
+    }
 
     [Theory]
     [InlineData(16)]
@@ -88,17 +98,26 @@ public sealed class TrayIconImageTests
     }
 
     [Fact]
-    public void TheTrayGetsAWindowsIconOfTheSizeAskedFor() => Sta.Run(() =>
+    public void OnlyNotConnectedHasABadge() => Sta.Run(() =>
     {
-        foreach (SummaryLevel? level in Levels)
+        foreach (int size in Sizes)
         {
-            using System.Drawing.Icon icon = TrayIconImage.RenderIcon(level, Look(20));
-            Assert.Equal(20, icon.Width);
-            Assert.Equal(20, icon.Height);
+            foreach (bool? connected in Connections)
+            {
+                using System.Drawing.Icon icon = TrayIconImage.RenderIcon(connected, Look(size));
+                using System.Drawing.Icon expected = connected == false
+                    ? TrayIconPainter.RenderIcon(TrayIconImage.Marks, SummaryLevel.Problem, Look(size))
+                    : TrayIconPainter.RenderIcon(TrayIconImage.Marks, Look(size));
+                Assert.Equal((size, size), (icon.Width, icon.Height));
+                Assert.Equal(Pixels(expected), Pixels(icon));
+            }
         }
     });
 
     private static TrayLook Look(int size, bool light = false, bool highContrast = false) => new(light, highContrast, Colors.Yellow, Colors.Black, size);
+
+    private static Color[] Pixels(System.Drawing.Icon icon) => Pixels(new FormatConvertedBitmap(
+        System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(icon.Handle, System.Windows.Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions()), PixelFormats.Bgra32, null, 0));
 
     private static Color[] Pixels(BitmapSource image)
     {

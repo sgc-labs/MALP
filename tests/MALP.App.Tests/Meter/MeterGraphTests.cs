@@ -147,6 +147,21 @@ public class MeterGraphTests
         }
     });
 
+    /// <summary>A label with no room is left out: it would run into the line, or into the plot below.</summary>
+    [Fact]
+    public void ALabelThatDoesNotFitIsLeftOut() => Sta.Run(() =>
+    {
+        int least = (int)Math.Ceiling(LabelHeight(12));
+        for (int tall = 12; tall < High; tall++)
+        {
+            Point[] ink = [.. Draw(Graph(tall: tall), Flat(1e6), Flat(5e5), separate: true).Of(IsInk)];
+            if ((tall - 8) / 2 < least) { Assert.Empty(ink); }
+            Point[] upper = [.. ink.Where(p => p.Y < tall / 2)];
+            if (upper.Length > 0) { Assert.True(upper.Max(p => p.Y) < (tall - 8) / 2); }
+        }
+        Assert.NotEmpty(Draw(Graph(), Flat(1e6), Flat(5e5), separate: true).Of(IsInk));
+    });
+
     [Fact]
     public void AsManyUploadFiguresAsDownloadOnesAreAskedFor() => Sta.Run(() =>
         Assert.Throws<ArgumentException>(() => Graph().Show(Flat(1), new double[1], "Auto-bits", separate: false)));
@@ -217,6 +232,9 @@ public class MeterGraphTests
     private static bool IsRed(Color c) => c is { R: > 200, B: < 130, G: < 130 };
 
     private static bool IsGreen(Color c) => c == Colors.Lime;
+
+    /// <summary>The dark of a letter.</summary>
+    private static bool IsInk(Color c) => c is { R: < 100, G: < 100, B: < 100 };
 
     /// <summary>A pale blue or red: a fill, or the soft edge of a line.</summary>
     private static bool IsTint(Color c) => (c.B == 255 && c.R == c.G && c.R is > 180 and < 250) || (c.R == 255 && c.B == c.G && c.B is > 180 and < 250);

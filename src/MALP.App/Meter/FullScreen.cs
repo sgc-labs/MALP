@@ -69,7 +69,10 @@ internal sealed class FullScreenAside(IScreens screens)
         return hit ? AsideStep.Hide : AsideStep.Return;
     }
 
-    /// <summary>The person showed or hid the widget themself. Hidden, it stays hidden; shown, it is in front and stays until they go back to the full-screen app.</summary>
+    /// <summary>
+    /// The person showed or hid the widget themself. Hidden, it stays hidden. Shown, it stays only while the full-screen app is no longer in front,
+    /// so whoever shows it must also activate it, or the next <see cref="Check"/> hides it again.
+    /// </summary>
     public void Forget() => Aside = false;
 
     /// <summary>The monitor that a full-screen app has to itself, or null.</summary>

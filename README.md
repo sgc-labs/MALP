@@ -39,6 +39,26 @@ dotnet build MALP.sln -c Release -warnaserror
 
 In a clone you already have, run `git submodule update --init` first.
 
+`tests\check.ps1` runs the checks. It looks for the SDK in `%LOCALAPPDATA%\Microsoft\dotnet`, where an install for your
+account only puts it:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests\check.ps1
+```
+
+**In a fork,** git looks for the shared library under your own account. If you have not forked sgc-shared too, point your
+clone at ours. This changes no file:
+
+```powershell
+git submodule init
+```
+```powershell
+git config submodule.lib/sgc-shared.url https://github.com/sgc-labs/sgc-shared.git
+```
+```powershell
+git submodule update
+```
+
 ## Taking part
 
 [CONTRIBUTING.md](CONTRIBUTING.md) for changes and problems, [SECURITY.md](SECURITY.md) for a security problem (in private).

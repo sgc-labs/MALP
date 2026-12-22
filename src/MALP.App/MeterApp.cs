@@ -28,6 +28,7 @@ internal sealed class MeterApp : IDisposable
     private readonly MeterPresence _presence;
     private readonly MeterSampler _sampler;
     private readonly MeterTimer _timer;
+    private readonly Action<string, Exception> _logError;
     private readonly RateFigure _down = new(), _up = new();
     private readonly SpeedAlert _alert = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -39,7 +40,7 @@ internal sealed class MeterApp : IDisposable
 
     public MeterApp(MeterSettings settings, MeterWindow window, IAdapterCounters counters, IScreens screens, Action<string, Exception> logError)
     {
-        (_settings, Window, _adapter, _unit) = (settings, window, settings.Adapter, settings.Unit);
+        (_settings, Window, _logError, _adapter, _unit) = (settings, window, logError, settings.Adapter, settings.Unit);
         Draw();
         _ = new WindowInteropHelper(window).EnsureHandle();   // its saved place is put back here, before it is ever shown
         _order = new WindowOrder(window);
@@ -56,6 +57,9 @@ internal sealed class MeterApp : IDisposable
 
     /// <summary>The Settings window, while it is open.</summary>
     public SettingsWindow? Settings { get; private set; }
+
+    /// <summary>The About window, while it is open.</summary>
+    public AboutWindow? About { get; private set; }
 
     /// <summary>The icon by the clock, once there is one.</summary>
     public MeterTray? Tray { get; set; }
@@ -87,22 +91,27 @@ internal sealed class MeterApp : IDisposable
     {
         bool shown = _settings.ShowMeter;
         // hidden through its close, so that its place is saved and the shell can say where it went
-        return Menus.ForMeter(shown, shown ? Window.Close : ShowMeter, OpenSettings, close);
+        return Menus.ForMeter(shown, shown ? Window.Close : ShowMeter, OpenSettings, OpenAbout, close);
     }
 
     /// <summary>Opens the settings, or brings them forward when they are open.</summary>
     public void OpenSettings()
     {
         if (_ended) { return; }
-        if (Settings is { } open)
-        {
-            if (open.WindowState == WindowState.Minimized) { open.WindowState = WindowState.Normal; }
-            _ = open.Activate();
-            return;
-        }
+        if (Settings is { } open) { BringForward(open); return; }
         Settings = new SettingsWindow(_settings, () => _sampler.Adapters, SettingsChanged, Window.MoveTo);
         Settings.Closed += (_, _) => Settings = null;
         Settings.Show();
+    }
+
+    /// <summary>Opens About, or brings it forward when it is open.</summary>
+    public void OpenAbout()
+    {
+        if (_ended) { return; }
+        if (About is { } open) { BringForward(open); return; }
+        About = new AboutWindow(AsThePerson.Start, AppContext.BaseDirectory, _logError);
+        About.Closed += (_, _) => About = null;
+        About.Show();
     }
 
     /// <summary>The theme or high contrast changed.</summary>
@@ -110,6 +119,7 @@ internal sealed class MeterApp : IDisposable
     {
         Window.RefreshLook();
         Settings?.RefreshLook();
+        About?.RefreshLook();
     }
 
     /// <summary>The screens or the taskbar changed.</summary>
@@ -136,9 +146,16 @@ internal sealed class MeterApp : IDisposable
         if (_ended) { return; }
         _ended = true;
         Settings?.Close();
+        About?.Close();
         _ = _timer.DisposeAsync().AsTask().Wait(LongestWait);
         _shortcut?.Dispose();
         _order.Dispose();
+    }
+
+    private static void BringForward(Window open)
+    {
+        if (open.WindowState == WindowState.Minimized) { open.WindowState = WindowState.Normal; }
+        _ = open.Activate();
     }
 
     private void SettingsChanged()

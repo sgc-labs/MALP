@@ -173,16 +173,17 @@ public sealed class MeterAppTests : IDisposable
     });
 
     [Theory]
-    [InlineData(true, "Hide the meter|Settings|-|Close MALP")]
-    [InlineData(false, "Show the meter|Settings|-|Close MALP")]
+    [InlineData(true, "Hide the meter|Settings|About MALP|-|Close MALP")]
+    [InlineData(false, "Show the meter|Settings|About MALP|-|Close MALP")]
     public void TheMenuHoldsWhatCanBeDone(bool shown, string items) => Sta.Run(() =>
     {
-        int closed = 0, settings = 0;
-        ContextMenu menu = Menus.ForMeter(shown, static () => { }, () => settings++, () => closed++);
+        int closed = 0, settings = 0, about = 0;
+        ContextMenu menu = Menus.ForMeter(shown, static () => { }, () => settings++, () => about++, () => closed++);
         Assert.Equal(items, string.Join("|", menu.Items.Cast<object>().Select(static item => item is MenuItem entry ? (string)entry.Header : "-")));
         Choose(menu, "Settings");
+        Choose(menu, "About MALP");
         Choose(menu, "Close MALP");
-        Assert.Equal((1, 1), (settings, closed));
+        Assert.Equal((1, 1, 1), (settings, about, closed));
     });
 
     /// <summary>WPF closes the windows as an app ends. Taken for the person's own choice, that would leave the meter hidden at the next start.</summary>
@@ -276,13 +277,36 @@ public sealed class MeterAppTests : IDisposable
         using Running malp = new(_folder, static settings => settings.ShowMeter = false);
         malp.App.Start();
         malp.App.OpenSettings();
-        Assert.Single(malp.App.Settings!.ACorner.Choices(), static c => c.Words == "Top left").Choose();
+        Assert.Single(malp.App.Settings!.ACorner.Choices(), static c => c.Words == "Top right").Choose();
         malp.App.ShowMeter();
         Looks.Settle(malp.App.Window);
 
         ScreenArea work = WindowsScreens.WorkArea(malp.App.Window.Handle)!.Value, area = WindowsScreens.AreaOf(malp.App.Window.Handle)!.Value;
         int gap = (int)Math.Round(Corners.Gap * System.Windows.Media.VisualTreeHelper.GetDpi(malp.App.Window).DpiScaleX);
-        Assert.Equal((work.Left + gap, work.Top + gap), (area.Left, area.Top));
+        Assert.Equal((work.Right - gap, work.Top + gap), (area.Right, area.Top));
+    });
+
+    [Fact]
+    public void TheMenuOpensOneAboutThatClosesWithTheApp() => Sta.Run(() =>
+    {
+        using Running malp = new(_folder);
+        malp.App.Start();
+        Choose(malp.App.MakeMenu(static () => { }), "About MALP");
+        AboutWindow about = malp.App.About!;
+        about.WindowState = WindowState.Minimized;
+        Choose(malp.App.MakeMenu(static () => { }), "About MALP");
+        Assert.Same(about, malp.App.About);
+        Assert.Equal(WindowState.Normal, about.WindowState);
+        about.Close();
+        Assert.Null(malp.App.About);
+
+        malp.App.OpenAbout();
+        AboutWindow open = malp.App.About!;
+        Assert.NotSame(about, open);
+        malp.App.Dispose();
+        Assert.False(open.IsVisible);
+        malp.App.OpenAbout();
+        Assert.Null(malp.App.About);
     });
 
     private static void Choose(ContextMenu menu, string words) =>

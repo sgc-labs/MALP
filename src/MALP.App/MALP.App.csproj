@@ -12,6 +12,9 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="MALP.App.Tests" />
+    <!-- the About window opens these two: beside the program, not inside a single file, where Notepad could not open them -->
+    <None Include="../../LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="../../THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
   <!-- The tray mark, drawn by hand for each size and look (assets/logo-malp/tray-spec.md) -->

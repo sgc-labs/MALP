@@ -14,12 +14,14 @@ internal static class Menus
     /// <param name="shown">Whether the person has the meter shown.</param>
     /// <param name="switchMeter">Shows or hides the meter.</param>
     /// <param name="settings">Opens the settings.</param>
+    /// <param name="about">Opens the About window.</param>
     /// <param name="close">Closes MALP.</param>
-    public static ContextMenu ForMeter(bool shown, Action switchMeter, Action settings, Action close)
+    public static ContextMenu ForMeter(bool shown, Action switchMeter, Action settings, Action about, Action close)
     {
         ContextMenu menu = Make("MALP");
         _ = Add(menu, shown ? "Hide the meter" : "Show the meter", switchMeter);
         _ = Add(menu, "Settings", settings);
+        _ = Add(menu, "About MALP", about);
         Separator line = new();
         line.SetResourceReference(FrameworkElement.StyleProperty, "Brand.Style.MenuSeparator");
         _ = menu.Items.Add(line);

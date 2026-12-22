@@ -19,6 +19,9 @@ internal static class Forced
     /// <summary>The theme.</summary>
     internal static IDisposable Theme(BrandMode mode) => Held(typeof(BrandTheme), mode);
 
+    /// <summary>Whether high contrast is on.</summary>
+    internal static IDisposable Contrast(bool high) => Held(typeof(Sgc.Shell.Contrast), high);
+
     /// <summary>The file windows' places are kept in.</summary>
     internal static IDisposable Places(string path) =>
         (IDisposable)typeof(Placement).GetMethod("UseFile", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [path, null])!;

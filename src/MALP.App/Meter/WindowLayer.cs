@@ -1,11 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 SGC Labs contributors
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 
 namespace MALP.App.Meter;
+
+/// <summary>Whose a window is.</summary>
+internal enum WindowOwner
+{
+    Another,
+    Malp,
+
+    /// <summary>The taskbar, or the panel that holds the icons it has no room for.</summary>
+    Taskbar,
+}
 
 /// <summary>What <see cref="WindowLayer"/> asks of Windows, for one window.</summary>
 internal interface IWindowOrder
@@ -19,8 +28,8 @@ internal interface IWindowOrder
     /// <summary>In front of the other windows, without the keyboard.</summary>
     void BringForward();
 
-    /// <summary>The window in front, and whether it is this program's.</summary>
-    (nint Window, bool Ours) Front();
+    /// <summary>The window in front, and whose it is.</summary>
+    (nint Window, WindowOwner Owner) Front();
 }
 
 /// <summary>
@@ -28,28 +37,18 @@ internal interface IWindowOrder
 /// Asked for, it stays in front until another program's window comes forward.
 /// </summary>
 /// <param name="order">The window's place, as Windows keeps it.</param>
-/// <param name="clock">For tests: a clock that only goes forward. <see cref="Stopwatch"/> if omitted.</param>
-internal sealed class WindowLayer(IWindowOrder order, Func<TimeSpan>? clock = null)
+internal sealed class WindowLayer(IWindowOrder order)
 {
-    /// <summary>A press on the tray icon first gives the taskbar the front, so the widget goes behind just before the click arrives.</summary>
-    internal static readonly TimeSpan ClickTime = TimeSpan.FromSeconds(1);
-
-    private readonly Func<TimeSpan> _clock = clock ?? (() => Stopwatch.GetElapsedTime(0));
     private nint _frontThen;
-    private TimeSpan? _left;
 
     public bool KeepOnTop { get; private set; }
 
     public bool Behind { get; private set; }
 
-    /// <summary>Whether the person had the widget in front of them when they clicked the tray icon.</summary>
-    public bool InFront => !Behind || (_left is { } left && _clock() - left < ClickTime);
-
     /// <summary>The person's choice, at the start and whenever it changes.</summary>
     public void Set(bool keepOnTop)
     {
         KeepOnTop = keepOnTop;
-        _left = null;
         if (keepOnTop) { Hold(false); }
         order.OnTop(keepOnTop);
         if (!keepOnTop) { Hold(true); }
@@ -70,14 +69,11 @@ internal sealed class WindowLayer(IWindowOrder order, Func<TimeSpan>? clock = nu
     public void Check()
     {
         if (KeepOnTop || Behind) { return; }
-        (nint window, bool ours) = order.Front();
-        if (window == 0) { return; }   // Windows is between two windows
-        if (ours || _frontThen == 0) { _frontThen = window; }   // one of MALP's: the window that was in front then has been left
-        else if (window != _frontThen)
-        {
-            Hold(true);
-            _left = _clock();
-        }
+        (nint window, WindowOwner owner) = order.Front();
+        // Windows is between two windows, or the person is on the way to the tray icon: a click there hides the widget only while it is in front
+        if (window == 0 || owner == WindowOwner.Taskbar) { return; }
+        if (owner == WindowOwner.Malp || _frontThen == 0) { _frontThen = window; }   // one of MALP's: the window that was in front then has been left
+        else if (window != _frontThen) { Hold(true); }
     }
 
     private void Hold(bool behind)
@@ -94,6 +90,9 @@ internal sealed class WindowOrder : IWindowOrder, IDisposable
     private const uint KeepsOrder = 0x0004;   // SWP_NOZORDER
     private const uint OrderOnly = 0x0013;   // SWP_NOSIZE, SWP_NOMOVE, SWP_NOACTIVATE
     private const nint Bottom = 1, Topmost = -1, NotTopmost = -2;
+
+    /// <summary>The taskbar, the one on another monitor, and the panel of hidden icons in Windows 11 and Windows 10.</summary>
+    private static readonly string[] s_taskbar = ["Shell_TrayWnd", "Shell_SecondaryTrayWnd", "TopLevelWindowForOverflowXamlIsland", "NotifyIconOverflowWindow"];
 
     private readonly Window _window;
     private readonly HwndSource _source;
@@ -121,10 +120,16 @@ internal sealed class WindowOrder : IWindowOrder, IDisposable
         Place(NotTopmost);
     }
 
-    public (nint Window, bool Ours) Front()
+    public (nint Window, WindowOwner Owner) Front()
     {
         nint window = NativeMethods.GetForegroundWindow();
-        return (window, window != 0 && NativeMethods.GetWindowThreadProcessId(window, out int process) != 0 && process == Environment.ProcessId);
+        return (window, OwnerOf(window));
+    }
+
+    internal static WindowOwner OwnerOf(nint window)
+    {
+        if (window != 0 && NativeMethods.GetWindowThreadProcessId(window, out int process) != 0 && process == Environment.ProcessId) { return WindowOwner.Malp; }
+        return s_taskbar.Contains(WindowsScreens.ClassOf(window), StringComparer.Ordinal) ? WindowOwner.Taskbar : WindowOwner.Another;
     }
 
     public void Dispose() => _source.RemoveHook(OnMessage);

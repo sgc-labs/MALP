@@ -95,13 +95,18 @@ internal sealed class WindowsScreens : IScreens
     {
         nint window = NativeMethods.GetForegroundWindow();
         if (window == 0 || NativeMethods.GetWindowThreadProcessId(window, out int process) == 0) { return null; }
-        char[] name = new char[LongestClassName + 1];
-        int length = NativeMethods.GetClassNameW(window, name, name.Length);
         nint monitor = MonitorOf(window);
         MonitorInfo info = new() { Size = Marshal.SizeOf<MonitorInfo>() };
         if (!NativeMethods.GetWindowRect(window, out ScreenArea area) || !NativeMethods.GetMonitorInfoW(monitor, ref info)) { return null; }
         bool exclusive = NativeMethods.SHQueryUserNotificationState(out int state) == 0 && state == RunningD3DFullScreen;
-        return new FrontWindow(process, new string(name, 0, length), NativeMethods.IsZoomed(window), area, monitor, info.Monitor, exclusive);
+        return new FrontWindow(process, ClassOf(window), NativeMethods.IsZoomed(window), area, monitor, info.Monitor, exclusive);
+    }
+
+    /// <summary>The name of a window's class, or nothing when the window has gone.</summary>
+    internal static string ClassOf(nint window)
+    {
+        char[] name = new char[LongestClassName + 1];
+        return new string(name, 0, NativeMethods.GetClassNameW(window, name, name.Length));
     }
 
     public nint MonitorOf(nint window) => NativeMethods.MonitorFromWindow(window, MonitorDefaultToNearest);

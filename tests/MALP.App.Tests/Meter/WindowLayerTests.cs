@@ -10,7 +10,7 @@ namespace MALP.App.Tests.Meter;
 /// <summary>When the widget is behind other windows, and when it comes forward.</summary>
 public class WindowLayerTests
 {
-    private const nint Browser = 10, Letter = 11, Widget = 12;
+    private const nint Browser = 10, Letter = 11, Widget = 12, Taskbar = 13, Icons = 14;
 
     [Fact]
     public void ItStartsBehindOrOnTopAsChosen()
@@ -43,19 +43,19 @@ public class WindowLayerTests
     [InlineData(true)]
     public void ItStaysForwardUntilAnotherWindowComesToTheFront(bool sameAsBefore)
     {
-        Order order = new() { Now = (Browser, false) };
+        Order order = new() { Now = (Browser, WindowOwner.Another) };
         WindowLayer layer = new(order);
         layer.Set(keepOnTop: false);
         layer.Forward();
         layer.Check();
         Assert.False(layer.Behind);
-        order.Now = (0, false);   // between two windows
+        order.Now = (0, WindowOwner.Another);   // between two windows
         layer.Check();
         Assert.False(layer.Behind);
-        order.Now = (Widget, true);
+        order.Now = (Widget, WindowOwner.Malp);
         layer.Check();
         Assert.False(layer.Behind);
-        order.Now = (sameAsBefore ? Browser : Letter, false);
+        order.Now = (sameAsBefore ? Browser : Letter, WindowOwner.Another);
         layer.Check();
         Assert.True(layer.Behind);
         Assert.Equal("behind", order.Taken()[^1]);
@@ -70,43 +70,43 @@ public class WindowLayerTests
         WindowLayer layer = new(order);
         layer.Set(keepOnTop: false);
         layer.Forward();
-        order.Now = (Browser, false);
+        order.Now = (Browser, WindowOwner.Another);
         layer.Check();
         Assert.False(layer.Behind);
-        order.Now = (Letter, false);
+        order.Now = (Letter, WindowOwner.Another);
         layer.Check();
         Assert.True(layer.Behind);
     }
 
-    /// <summary>A press on the tray icon gives the taskbar the front before the click arrives.</summary>
-    [Fact]
-    public void ItCountsAsInFrontForAMomentAfterItWentBehind()
+    /// <summary>The way to the tray icon leads over the taskbar, and over the panel of hidden icons.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheTaskbarDoesNotSendItBehind(bool openedFromIt)
     {
-        TimeSpan now = TimeSpan.Zero;
-        Order order = new();
-        WindowLayer layer = new(order, () => now);
+        Order order = new() { Now = openedFromIt ? (Taskbar, WindowOwner.Taskbar) : (Widget, WindowOwner.Malp) };
+        WindowLayer layer = new(order);
         layer.Set(keepOnTop: false);
-        Assert.False(layer.InFront);
-        order.Now = (Widget, true);
         layer.Forward();
-        Assert.True(layer.InFront);
-        order.Now = (Browser, false);
+        order.Now = (Taskbar, WindowOwner.Taskbar);
+        layer.Check();
+        order.Now = (Icons, WindowOwner.Taskbar);
+        layer.Check();
+        Assert.False(layer.Behind);
+        order.Now = (Browser, WindowOwner.Another);
         layer.Check();
         Assert.True(layer.Behind);
-        Assert.True(layer.InFront);
-        now += WindowLayer.ClickTime;
-        Assert.False(layer.InFront);
     }
 
     [Fact]
     public void KeptOnTopItNeverMoves()
     {
-        Order order = new() { Now = (Browser, false) };
+        Order order = new() { Now = (Browser, WindowOwner.Another) };
         WindowLayer layer = new(order);
         layer.Set(keepOnTop: true);
         order.Taken();
         layer.Forward(() => order.Did.Add("shown"));
-        order.Now = (Letter, false);
+        order.Now = (Letter, WindowOwner.Another);
         layer.Check();
         Assert.Equal(["shown"], order.Taken());
         Assert.False(layer.Behind);
@@ -125,6 +125,7 @@ public class WindowLayerTests
             using WindowOrder order = new(widget);
             WindowLayer layer = new(order);
             nint mine = Handle(widget), theirs = Handle(other);
+            Assert.Equal((WindowOwner.Malp, WindowOwner.Another), (WindowOrder.OwnerOf(mine), WindowOrder.OwnerOf(0)));
 
             layer.Set(keepOnTop: false);
             Assert.True(IsAbove(theirs, mine));
@@ -175,7 +176,7 @@ public class WindowLayerTests
     {
         public List<string> Did { get; } = [];
 
-        public (nint Window, bool Ours) Now { get; set; }
+        public (nint Window, WindowOwner Owner) Now { get; set; }
 
         public string[] Taken()
         {
@@ -190,6 +191,6 @@ public class WindowLayerTests
 
         public void BringForward() => Did.Add("forward");
 
-        public (nint Window, bool Ours) Front() => Now;
+        public (nint Window, WindowOwner Owner) Front() => Now;
     }
 }

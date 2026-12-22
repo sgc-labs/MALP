@@ -52,7 +52,7 @@ internal sealed class MeterPresence(IMeterView view, WindowLayer layer, FullScre
     /// <summary>A click on the tray icon hides the widget only when it is in front. One behind other windows comes forward: it may be covered. One that is out of the way of a full-screen app counts as hidden.</summary>
     public void Switch()
     {
-        if (view.IsVisible && settings.ShowMeter && layer.InFront) { Hide(); } else { Show(); }
+        if (view.IsVisible && settings.ShowMeter && !layer.Behind) { Hide(); } else { Show(); }
     }
 
     /// <summary>A press on the widget, so that dragging it does not take it under other windows.</summary>

@@ -46,6 +46,8 @@ public sealed class MeterPresenceTests : IDisposable
         _presence.Switch();
         Assert.Equal("open", _view.Did[^1]);
         Assert.False(_desktop.Held);
+        (_desktop.FrontWindow, _desktop.Owner) = (51, WindowOwner.Taskbar);   // on the way to the icon again
+        _presence.FrontChanged();
         _presence.Switch();
         Assert.Equal("fade", _view.Did[^1]);
     }
@@ -176,7 +178,9 @@ public sealed class MeterPresenceTests : IDisposable
 
         FrontWindow? IScreens.Front() => Now;
 
-        (nint Window, bool Ours) IWindowOrder.Front() => (FrontWindow, false);
+        public WindowOwner Owner { get; set; }
+
+        (nint Window, WindowOwner Owner) IWindowOrder.Front() => (FrontWindow, Owner);
 
         public nint MonitorOf(nint window) => Monitor;
 

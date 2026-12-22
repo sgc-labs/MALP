@@ -34,8 +34,25 @@ internal static class Corners
     {
         if (WindowsScreens.WorkArea(window) is not { } work || WindowsScreens.AreaOf(window) is not { } area) { return; }
         (int left, int top) = Place(work, area.Right - area.Left, area.Bottom - area.Top, (int)Math.Round(Gap * scale), corner);
-        _ = NativeMethods.SetWindowPos(window, 0, left, top, 0, 0, NoSize | NoOrder | NoActivate);
+        MoveTo(window, left, top);
     }
+
+    /// <summary>Moves a window to the main screen, whose top left is always 0, 0.</summary>
+    internal static void ToMainScreen(nint window) => MoveTo(window, 0, 0);
+
+    /// <summary>Moves a window that reaches past its screen's usable area back inside it.</summary>
+    internal static void KeepInside(nint window)
+    {
+        if (window == 0 || WindowsScreens.WorkArea(window) is not { } work || WindowsScreens.AreaOf(window) is not { } area) { return; }
+        (int left, int top) = Inside(work, area);
+        if (left != area.Left || top != area.Top) { MoveTo(window, left, top); }
+    }
+
+    /// <summary>Where an area's top left goes for all of it to be in view; one too big keeps its top left in view.</summary>
+    internal static (int Left, int Top) Inside(ScreenArea work, ScreenArea area) =>
+        (Math.Max(work.Left, Math.Min(area.Left, work.Right - (area.Right - area.Left))), Math.Max(work.Top, Math.Min(area.Top, work.Bottom - (area.Bottom - area.Top))));
+
+    private static void MoveTo(nint window, int left, int top) => _ = NativeMethods.SetWindowPos(window, 0, left, top, 0, 0, NoSize | NoOrder | NoActivate);
 
     private static class NativeMethods
     {

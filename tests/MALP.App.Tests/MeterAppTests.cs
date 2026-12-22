@@ -1,0 +1,240 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 SGC Labs contributors
+using System.ComponentModel;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using MALP.App.Meter;
+using MALP.App.Tray;
+using Sgc.Core;
+using Sgc.Shell;
+using Sgc.Shell.Design;
+
+namespace MALP.App.Tests;
+
+/// <summary>The parts put together: the widget, its icon, the menu and what is remembered.</summary>
+[Trait("Tier", "Window")]
+public sealed class MeterAppTests : IDisposable
+{
+    private readonly string _folder = Directory.CreateTempSubdirectory("malp-app-").FullName;
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ItShowsNothingBeforeItStartsAndThenWhatWasLeft(bool shown) => Sta.Run(() =>
+    {
+        using Running malp = new(_folder, settings => settings.ShowMeter = shown);
+        malp.Host.Show();
+        Assert.False(malp.App.Window.IsVisible);
+        malp.App.Start();
+        Assert.Equal(shown, malp.App.Window.IsVisible);
+    });
+
+    /// <summary>It is a meter to glance at, so with no place saved it stands out of the way.</summary>
+    [Fact]
+    public void AMeterWithNoSavedPlaceStandsAtTheBottomRight() => Sta.Run(() =>
+    {
+        using Running malp = new(_folder);
+        malp.App.Start();
+        Looks.Settle(malp.App.Window);
+
+        ScreenArea work = WindowsScreens.WorkArea(malp.App.Window.Handle)!.Value, area = WindowsScreens.AreaOf(malp.App.Window.Handle)!.Value;
+        int gap = (int)Math.Round(Corners.Gap * System.Windows.Media.VisualTreeHelper.GetDpi(malp.App.Window).DpiScaleX);
+        Assert.Equal((work.Right - gap, work.Bottom - gap), (area.Right, area.Bottom));
+    });
+
+    [Fact]
+    public void HiddenFromTheMenuItKeepsItsPlaceForTheNextStart() => Sta.Run(() =>
+    {
+        ScreenArea left;
+        using (Running malp = new(_folder))
+        {
+            malp.App.Start();
+            Looks.Settle(malp.App.Window);
+            malp.App.Window.MoveTo(Corner.TopLeft);
+            left = WindowsScreens.AreaOf(malp.App.Window.Handle)!.Value;
+
+            Choose(malp.App.MakeMenu(malp.App.Close), "Hide the meter");
+
+            Assert.Equal(1, malp.Closings);
+            Assert.False(malp.Settings.ShowMeter);
+            Assert.True(Sta.Until(() => !malp.App.Window.IsVisible));
+            Choose(malp.App.MakeMenu(malp.App.Close), "Show the meter");
+            Assert.True(malp.App.Window.IsVisible);
+        }
+
+        using Running again = new(_folder);
+        again.App.Start();
+        Looks.Settle(again.App.Window);
+        Assert.Equal(left, WindowsScreens.AreaOf(again.App.Window.Handle)!.Value);
+    });
+
+    [Fact]
+    public void AReadingReachesTheMeterAndTheIcon() => Sta.Run(() =>
+    {
+        using Running malp = new(_folder);
+        malp.App.Start();
+        malp.App.Take(Reading(1e6, 2.5e5));
+
+        Assert.Equal(("8.00", "Mbps", "2.00", "Mbps"), (malp.App.Window.DownText.Text, malp.App.Window.DownUnit.Text, malp.App.Window.UpText.Text, malp.App.Window.UpUnit.Text));
+        Assert.Equal("MALP - ↓ 8.00 ↑ 2.00 Mbps", malp.Icon.Tip);
+
+        malp.App.Take(Reading(0, 0) with { Connected = false });
+        malp.App.Take(Reading(0, 0) with { Connected = false });
+        Assert.Equal("MALP - Not connected", malp.Icon.Tip);
+    });
+
+    /// <summary>Two readings a second would have the tooltip change while it is read.</summary>
+    [Fact]
+    public void TheIconTakesEverySecondReading() => Sta.Run(() =>
+    {
+        using Running malp = new(_folder);
+        malp.App.Take(Reading(1e6, 1e6));
+        string first = malp.Icon.Tip;
+        malp.App.Take(Reading(5e6, 5e6));
+        Assert.Equal(first, malp.Icon.Tip);
+        malp.App.Take(Reading(5e6, 5e6));
+        Assert.NotEqual(first, malp.Icon.Tip);
+    });
+
+    [Fact]
+    public void AClickOnTheIconSwitchesTheMeter() => Sta.Run(() =>
+    {
+        using Running malp = new(_folder, static settings => settings.ShowMeter = false);
+        malp.App.Start();
+        malp.Icon.Click();
+        Assert.True(malp.App.Window.IsVisible);
+        Assert.True(malp.Settings.ShowMeter);
+    });
+
+    [Fact]
+    public void AReadingAfterTheEndIsLeft() => Sta.Run(() =>
+    {
+        using Running malp = new(_folder);
+        malp.App.Start();
+        malp.App.Dispose();
+        malp.App.Take(Reading(1e6, 1e6));
+        Assert.Equal("Checking…", malp.App.Window.AdapterText.Text);
+    });
+
+    [Fact]
+    public void ASettingsFileThatCannotBeReadIsSaidInTheTooltip() => Sta.Run(() =>
+    {
+        File.WriteAllText(Path.Combine(_folder, "settings.json"), "{ not settings");
+        using Running malp = new(_folder);
+        malp.App.Start();
+        Assert.Contains(MeterApp.SettingsUnread, malp.App.Window.Notice, StringComparison.Ordinal);
+    });
+
+    [Theory]
+    [InlineData(true, "Hide the meter|-|Close MALP")]
+    [InlineData(false, "Show the meter|-|Close MALP")]
+    public void TheMenuHoldsWhatCanBeDone(bool shown, string items) => Sta.Run(() =>
+    {
+        int closed = 0;
+        ContextMenu menu = MeterMenu.Make(shown, static () => { }, () => closed++);
+        Assert.Equal(items, string.Join("|", menu.Items.Cast<object>().Select(static item => item is MenuItem entry ? (string)entry.Header : "-")));
+        Choose(menu, "Close MALP");
+        Assert.Equal(1, closed);
+    });
+
+    private static void Choose(ContextMenu menu, string words) =>
+        menu.Items.OfType<MenuItem>().Single(item => (string)item.Header == words).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+    private static MeterReading Reading(double down, double up) => new("a", "Ethernet", true, down, up, 5e9, 4e8, [down], [up]);
+
+    /// <summary>MALP without Windows' tray, network or the person's own files.</summary>
+    private sealed class Running : IDisposable
+    {
+        private readonly IDisposable _places, _still, _theme;
+        private readonly MeterTray _tray;
+
+        public Running(string folder, Action<MeterSettings>? set = null)
+        {
+            (_places, _still, _theme) = (Forced.Places(Path.Combine(folder, "windows.json")), Forced.Still(true), Forced.Theme(BrandMode.Light));
+            Settings = new MeterSettings(folder);
+            Settings.Load();
+            set?.Invoke(Settings);
+            MeterWindow window = new(static () => false);
+            BrandTheme.Use(window, BrandMode.Light);
+            window.Resources["Brand.ChartSecond"] = System.Windows.Media.Brushes.OrangeRed;
+            App = new MeterApp(Settings, window, new NoAdapters(), new NoScreens(), static (_, _) => { });
+            Host = new MeterHost(App);
+            Host.Closing += OnClosing;
+            App.Tray = _tray = new MeterTray(Icon, App.SwitchMeter, () => App.MakeMenu(App.Close), static () => new TrayLook(false, false, default, default, 16));
+        }
+
+        public MeterSettings Settings { get; }
+
+        public MeterApp App { get; }
+
+        public MeterHost Host { get; }
+
+        public FakeIcon Icon { get; } = new();
+
+        public int Closings { get; private set; }
+
+        public void Dispose()
+        {
+            App.Dispose();
+            _tray.Dispose();
+            Host.Closing -= OnClosing;
+            App.Window.Close();
+            _theme.Dispose();
+            _still.Dispose();
+            _places.Dispose();
+        }
+
+        // as the family's shell does it
+        private void OnClosing(CancelEventArgs closing)
+        {
+            Closings++;
+            closing.Cancel = true;
+            Host.Hide();
+        }
+    }
+
+    private sealed class NoAdapters : IAdapterCounters
+    {
+        public IReadOnlyList<Adapter> List() => [];
+
+        public ByteCounts? Read(string id) => null;
+    }
+
+    private sealed class NoScreens : IScreens
+    {
+        public FrontWindow? Front() => null;
+
+        public nint MonitorOf(nint window) => 1;
+    }
+}
+
+internal sealed class FakeIcon : ITrayIcon
+{
+    public event Action? Clicked;
+
+    public Func<ContextMenu>? MakeMenu { get; set; }
+
+    public string Tip { get; private set; } = "";
+
+    public string Said { get; private set; } = "";
+
+    public int Pictures { get; private set; }
+
+    public bool There { get; private set; }
+
+    public void Click() => Clicked?.Invoke();
+
+    public void Show() => There = true;
+
+    public void SetToolTip(string text) => Tip = text;
+
+    public void SetIcon(System.Drawing.Icon icon) => Pictures++;
+
+    public void Notify(string text) => Said = text;
+
+    public void Dispose() => There = false;
+}

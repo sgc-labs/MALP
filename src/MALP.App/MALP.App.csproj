@@ -6,6 +6,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The icon by the clock; its notice is in THIRD-PARTY-NOTICES.md -->
+    <PackageReference Include="H.NotifyIcon.Wpf" Version="2.4.1" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="MALP.App.Tests" />
   </ItemGroup>
 
@@ -25,6 +30,11 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
+    <AssemblyTitle>MALP</AssemblyTitle>
+    <Product>MALP</Product>
+    <ApplicationIcon>../../assets/logo-malp/MALP.ico</ApplicationIcon>
+    <!-- no other program's code is loaded into MALP through an environment variable -->
+    <StartupHookSupport>false</StartupHookSupport>
     <!-- asInvoker, Windows 10 and 11, and per-monitor DPI awareness (sgc-labs/Chappaai#195): the SDK's default manifest declares none, so a window moved to a screen at another scaling is stretched -->
     <ApplicationManifest>$(SgcRoot)src\app.manifest</ApplicationManifest>
   </PropertyGroup>

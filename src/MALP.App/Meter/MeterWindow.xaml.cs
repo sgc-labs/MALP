@@ -54,6 +54,7 @@ internal sealed partial class MeterWindow : Window, IMeterView
         LayOutText();
         RefreshLook();
         Paint();
+        SizeChanged += (_, _) => Dispatcher.BeginInvoke(() => Corners.KeepInside(Handle), DispatcherPriority.Loaded);   // one at an edge grows past it
         Deactivated += (_, _) => Dispatcher.BeginInvoke(() => LeftFront?.Invoke());   // the window in front is known only after this
     }
 
@@ -113,7 +114,7 @@ internal sealed partial class MeterWindow : Window, IMeterView
         StopFade();
         if (!IsVisible)
         {
-            Show();
+            Appear();
             FadeIn();
         }
         _ = Activate();
@@ -125,7 +126,7 @@ internal sealed partial class MeterWindow : Window, IMeterView
         StopFade();
         if (IsVisible) { return; }
         ShowActivated = false;
-        Show();
+        Appear();
         ShowActivated = true;
         if (!_shownOnce) { FadeIn(); }
     }
@@ -204,6 +205,7 @@ internal sealed partial class MeterWindow : Window, IMeterView
         if (e.ButtonState != MouseButtonState.Pressed) { return; }
         try { DragMove(); }
         catch (InvalidOperationException) { }   // the button came up in between
+        Corners.KeepInside(Handle);
     }
 
     /// <inheritdoc/>
@@ -215,9 +217,24 @@ internal sealed partial class MeterWindow : Window, IMeterView
         OpenMenu(atPointer: e.CursorLeft >= 0);   // -1 from the keyboard
     }
 
-    private void CloseMenu()
+    /// <summary>Whether the menu is open.</summary>
+    public bool MenuIsOpen => ContextMenu is { IsOpen: true };
+
+    /// <summary>Closes the menu, if it is open.</summary>
+    public void CloseMenu()
     {
         if (ContextMenu is { IsOpen: true } menu) { menu.IsOpen = false; }
+    }
+
+    // one with no saved place stands at the bottom right of the main screen; its size is known only once it is shown, and nothing is drawn before this ends
+    private void Appear()
+    {
+        bool placed = WindowStartupLocation == WindowStartupLocation.Manual;
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        Show();
+        if (placed) { return; }
+        Corners.ToMainScreen(Handle);
+        MoveTo(Corner.BottomRight);
     }
 
     private void FadeIn()

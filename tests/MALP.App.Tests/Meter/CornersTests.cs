@@ -39,4 +39,15 @@ public class CornersTests
         Assert.Equal(work.Bottom - (12 * scale), end.Y, 1.5);
         window.Close();
     });
+
+    [Theory]
+    [InlineData(100, 100, 100, 100)]
+    [InlineData(1800, 1000, 1520, 900)]   // grew past the right and the bottom
+    [InlineData(-50, 30, 0, 40)]
+    public void AMeterPastTheUsableAreaComesBackInside(int left, int top, int atLeft, int atTop) =>
+        Assert.Equal((atLeft, atTop), Corners.Inside(new ScreenArea(0, 40, 1920, 1040), new ScreenArea(left, top, left + 400, top + 140)));
+
+    [Fact]
+    public void AMeterTooBigForTheScreenKeepsItsTopLeftInView() =>
+        Assert.Equal((0, 40), Corners.Inside(new ScreenArea(0, 40, 300, 100), new ScreenArea(50, 50, 450, 190)));
 }

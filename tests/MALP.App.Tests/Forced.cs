@@ -18,6 +18,10 @@ internal static class Forced
     /// <summary>The theme.</summary>
     internal static IDisposable Theme(BrandMode mode) => Held(typeof(BrandTheme), mode);
 
+    /// <summary>The file windows' places are kept in.</summary>
+    internal static IDisposable Places(string path) =>
+        (IDisposable)typeof(Placement).GetMethod("UseFile", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [path, null])!;
+
     private static IDisposable Held(Type of, object value) =>
         (IDisposable)of.GetMethod("Force", BindingFlags.Static | BindingFlags.NonPublic, [value.GetType()])!.Invoke(null, [value])!;
 }

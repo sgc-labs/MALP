@@ -26,23 +26,26 @@ internal sealed class MeterApp : IDisposable
     private readonly MeterSettings _settings;
     private readonly WindowOrder _order;
     private readonly MeterPresence _presence;
+    private readonly MeterSampler _sampler;
     private readonly MeterTimer _timer;
     private readonly RateFigure _down = new(), _up = new();
     private readonly SpeedAlert _alert = new();
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private volatile string _adapter;
+    private string _unit;
     private MeterReading? _reading;
     private HotKey? _shortcut;
     private bool _started, _ended, _iconTurn;
 
     public MeterApp(MeterSettings settings, MeterWindow window, IAdapterCounters counters, IScreens screens, Action<string, Exception> logError)
     {
-        (_settings, Window, _adapter) = (settings, window, settings.Adapter);
+        (_settings, Window, _adapter, _unit) = (settings, window, settings.Adapter, settings.Unit);
         Draw();
         _ = new WindowInteropHelper(window).EnsureHandle();   // its saved place is put back here, before it is ever shown
         _order = new WindowOrder(window);
         _presence = new MeterPresence(window, new WindowLayer(_order), new FullScreenAside(screens), settings);
-        _timer = new MeterTimer(new MeterSampler(counters), () => _adapter, logError);
+        _sampler = new MeterSampler(counters);
+        _timer = new MeterTimer(_sampler, () => _adapter, logError);
         _timer.Sampled += reading => window.Dispatcher.BeginInvoke(() => Take(reading));
         window.Pressed += _presence.Pressed;
         window.LeftFront += _presence.FrontChanged;
@@ -50,6 +53,9 @@ internal sealed class MeterApp : IDisposable
     }
 
     public MeterWindow Window { get; }
+
+    /// <summary>The Settings window, while it is open.</summary>
+    public SettingsWindow? Settings { get; private set; }
 
     /// <summary>The icon by the clock, once there is one.</summary>
     public MeterTray? Tray { get; set; }
@@ -81,11 +87,30 @@ internal sealed class MeterApp : IDisposable
     {
         bool shown = _settings.ShowMeter;
         // hidden through its close, so that its place is saved and the shell can say where it went
-        return MeterMenu.Make(shown, shown ? Window.Close : ShowMeter, close);
+        return Menus.ForMeter(shown, shown ? Window.Close : ShowMeter, OpenSettings, close);
+    }
+
+    /// <summary>Opens the settings, or brings them forward when they are open.</summary>
+    public void OpenSettings()
+    {
+        if (_ended) { return; }
+        if (Settings is { } open)
+        {
+            if (open.WindowState == WindowState.Minimized) { open.WindowState = WindowState.Normal; }
+            _ = open.Activate();
+            return;
+        }
+        Settings = new SettingsWindow(_settings, () => _sampler.Adapters, SettingsChanged, Window.MoveTo);
+        Settings.Closed += (_, _) => Settings = null;
+        Settings.Show();
     }
 
     /// <summary>The theme or high contrast changed.</summary>
-    public void RefreshLook() => Window.RefreshLook();
+    public void RefreshLook()
+    {
+        Window.RefreshLook();
+        Settings?.RefreshLook();
+    }
 
     /// <summary>The screens or the taskbar changed.</summary>
     public void KeepInView() => Corners.KeepInside(Window.Handle);
@@ -100,6 +125,7 @@ internal sealed class MeterApp : IDisposable
         Window.Show(new MeterFace(reading, down, up, _settings.Unit, _settings.SeparateScales));
         if (_alert.Sample(reading.Down, reading.Up, _settings.AlertBytesPerSecond, Window.IsVisible, _clock.Elapsed)) { Window.FlashNow(); }
         _presence.Check();
+        Settings?.RefreshAdapters();
         _iconTurn = !_iconTurn;   // the icon's words change once a second
         if (_iconTurn) { Tray?.Show(reading.Connected, down, up); }
     }
@@ -109,12 +135,26 @@ internal sealed class MeterApp : IDisposable
     {
         if (_ended) { return; }
         _ended = true;
+        Settings?.Close();
         _ = _timer.DisposeAsync().AsTask().Wait(LongestWait);
         _shortcut?.Dispose();
         _order.Dispose();
     }
 
-    // the meter again with the reading it has, after a setting changed
+    private void SettingsChanged()
+    {
+        _adapter = _settings.Adapter;
+        if (_settings.Unit != _unit)
+        {
+            _unit = _settings.Unit;
+            _down.Reset();
+            _up.Reset();
+        }
+        _presence.KeepOnTopChanged();
+        Draw();
+    }
+
+    // the meter again with the reading it has
     private void Draw()
     {
         RateShow Figure(RateFigure figure, double? rate) => rate is { } now ? figure.Read(now, _settings.Unit) : figure.ReadAll([], _settings.Unit);

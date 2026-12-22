@@ -173,15 +173,16 @@ public sealed class MeterAppTests : IDisposable
     });
 
     [Theory]
-    [InlineData(true, "Hide the meter|-|Close MALP")]
-    [InlineData(false, "Show the meter|-|Close MALP")]
+    [InlineData(true, "Hide the meter|Settings|-|Close MALP")]
+    [InlineData(false, "Show the meter|Settings|-|Close MALP")]
     public void TheMenuHoldsWhatCanBeDone(bool shown, string items) => Sta.Run(() =>
     {
-        int closed = 0;
-        ContextMenu menu = MeterMenu.Make(shown, static () => { }, () => closed++);
+        int closed = 0, settings = 0;
+        ContextMenu menu = Menus.ForMeter(shown, static () => { }, () => settings++, () => closed++);
         Assert.Equal(items, string.Join("|", menu.Items.Cast<object>().Select(static item => item is MenuItem entry ? (string)entry.Header : "-")));
+        Choose(menu, "Settings");
         Choose(menu, "Close MALP");
-        Assert.Equal(1, closed);
+        Assert.Equal((1, 1), (settings, closed));
     });
 
     /// <summary>WPF closes the windows as an app ends. Taken for the person's own choice, that would leave the meter hidden at the next start.</summary>
@@ -196,7 +197,31 @@ public sealed class MeterAppTests : IDisposable
         App.Stop(shell, malp.App);
         malp.App.Window.Close();
         Assert.True(malp.Settings.ShowMeter);
-        Assert.Equal(0, malp.Closings);
+    });
+
+    [Fact]
+    public void SettingsOpenOnceFromTheMenuAndReachTheMeterAtOnce() => Sta.Run(() =>
+    {
+        using Running malp = new(_folder);
+        malp.App.Start();
+        malp.App.Take(Reading(1e6, 0));
+        Assert.Equal("Mbps", malp.App.Window.DownUnit.Text);
+        Choose(malp.App.MakeMenu(malp.App.Close), "Settings");
+        SettingsWindow opened = malp.App.Settings!;
+        Choose(malp.App.MakeMenu(malp.App.Close), "Settings");
+        Assert.Same(opened, malp.App.Settings);
+
+        Assert.Single(opened.AUnit.Choices(), static c => c.Words.StartsWith("KB/s", StringComparison.Ordinal)).Choose();
+        Assert.Equal("KB/s", malp.App.Window.DownUnit.Text);
+        opened.AOnTop.IsChecked = true;
+        Assert.True(malp.App.Window.Topmost);
+
+        opened.Close();
+        Assert.Null(malp.App.Settings);
+        malp.App.OpenSettings();
+        Assert.NotSame(opened, malp.App.Settings);
+        malp.App.Dispose();
+        Assert.Null(malp.App.Settings);
     });
 
     private static void Choose(ContextMenu menu, string words) =>

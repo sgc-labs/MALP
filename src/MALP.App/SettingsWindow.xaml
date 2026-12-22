@@ -1,0 +1,107 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later
+     Copyright (C) 2026 SGC Labs contributors -->
+<Window x:Class="MALP.App.SettingsWindow" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:Sgc.Shell;assembly=Sgc.Shell"
+        xmlns:d="clr-namespace:Sgc.Shell.Design;assembly=Sgc.Shell"
+        xmlns:app="clr-namespace:MALP.App"
+        Title="MALP settings" Width="512" SizeToContent="Height" MinWidth="460" MinHeight="360"
+        Style="{DynamicResource Brand.Style.Window}"
+        WindowStartupLocation="CenterScreen" ResizeMode="CanResize"
+        shell:TextScale.Grows="True" shell:Placement.Remembers="settings"
+        FocusManager.FocusedElement="{Binding ElementName=AAdapter}">
+    <!-- Every choice takes effect as it is made, so there is one button, Close. It has a place on the taskbar: the meter it belongs to may be hidden. -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ScrollViewer x:Name="AScroll" Style="{DynamicResource Brand.Style.ScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <StackPanel>
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Margin" Value="28,24,28,24" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ComputedVerticalScrollBarVisibility, ElementName=AScroll}" Value="Visible">
+                                <Setter Property="Margin" Value="28,24,16,24" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <TextBlock Text="Settings" Style="{DynamicResource Brand.Style.Text.Title}" AutomationProperties.HeadingLevel="Level1" />
+
+                <!-- there while a choice made here would not be kept -->
+                <ContentControl x:Name="ANotSaved" Style="{DynamicResource Brand.Style.Notice}" Margin="0,16,0,0" Visibility="Collapsed">
+                    <TextBlock x:Name="ANotSavedText" Style="{DynamicResource Brand.Style.Text.Body}" AutomationProperties.LiveSetting="Polite" />
+                </ContentControl>
+
+                <TextBlock Text="Speeds" Style="{DynamicResource Brand.Style.Text.Section}" Margin="0,20,0,8" AutomationProperties.HeadingLevel="Level2" />
+                <ContentControl Style="{DynamicResource Brand.Style.Card}" Padding="0">
+                    <StackPanel>
+                        <shell:EdgeRow Gap="12" Margin="20,8">
+                            <TextBlock Text="Network adapter" Style="{DynamicResource Brand.Style.Text.Body}" />
+                            <app:ChoiceButton x:Name="AAdapter" Label="Network adapter" />
+                        </shell:EdgeRow>
+                        <Separator Style="{DynamicResource Brand.Style.Divider}" />
+                        <shell:EdgeRow Gap="12" Margin="20,8">
+                            <TextBlock Text="Units" Style="{DynamicResource Brand.Style.Text.Body}" />
+                            <app:ChoiceButton x:Name="AUnit" Label="Units" AutomationProperties.HelpText="{Binding Text, ElementName=AUnitNote}" />
+                        </shell:EdgeRow>
+                        <TextBlock x:Name="AUnitNote" Text="Small b is bits, capital B is bytes. 1 byte is 8 bits." Style="{DynamicResource Brand.Style.Text.Secondary}" Margin="20,0,20,12" />
+                        <Separator Style="{DynamicResource Brand.Style.Divider}" />
+                        <CheckBox x:Name="ASeparate" Style="{DynamicResource Brand.Style.Switch}" Content="Separate graphs for down and up" Margin="20,4" />
+                    </StackPanel>
+                </ContentControl>
+
+                <TextBlock Text="Speed alert" Style="{DynamicResource Brand.Style.Text.Section}" Margin="0,20,0,8" AutomationProperties.HeadingLevel="Level2" />
+                <ContentControl Style="{DynamicResource Brand.Style.Card}" Padding="0">
+                    <StackPanel>
+                        <shell:EdgeRow Gap="12" Margin="20,8">
+                            <TextBlock Text="Flash if speed stays above" Style="{DynamicResource Brand.Style.Text.Body}" />
+                            <app:ChoiceButton x:Name="AAlert" Label="Flash if speed stays above" />
+                        </shell:EdgeRow>
+                        <StackPanel x:Name="ACustomRow" Visibility="Collapsed">
+                            <shell:EdgeRow Gap="12" Margin="20,0,20,8">
+                                <TextBlock Text="Custom speed" Style="{DynamicResource Brand.Style.Text.Body}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBox x:Name="ACustom" Style="{DynamicResource Brand.Style.TextBox}" shell:TextScale.Width="96" TextAlignment="Right" MaxLength="7" AutomationProperties.Name="Custom speed" AutomationProperties.HelpText="{Binding Text, ElementName=ACustomUnit}" />
+                                    <TextBlock x:Name="ACustomUnit" Style="{DynamicResource Brand.Style.Text.Secondary}" shell:TextScale.Width="44" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </shell:EdgeRow>
+                            <Grid x:Name="ACustomError" Margin="20,0,20,12" Visibility="Collapsed">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <d:StateMark Style="{DynamicResource Brand.Style.StateMark}" Level="Problem" Margin="0,0,8,0" VerticalAlignment="Top" />
+                                <TextBlock x:Name="ACustomErrorText" Grid.Column="1" Style="{DynamicResource Brand.Style.Text.FieldError}" AutomationProperties.LiveSetting="Assertive" />
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+                </ContentControl>
+
+                <TextBlock Text="Position" Style="{DynamicResource Brand.Style.Text.Section}" Margin="0,20,0,8" AutomationProperties.HeadingLevel="Level2" />
+                <ContentControl Style="{DynamicResource Brand.Style.Card}" Padding="0">
+                    <StackPanel>
+                        <CheckBox x:Name="AOnTop" Style="{DynamicResource Brand.Style.Switch}" Content="Keep on top of other windows" Margin="20,4" />
+                        <DockPanel x:Name="AAsideRow" Margin="20,0,20,4">
+                            <Border DockPanel.Dock="Left" Width="44" Height="1" Margin="0,0,12,0" shell:TextScale.Zoom="True" />
+                            <CheckBox x:Name="AAside" Style="{DynamicResource Brand.Style.Switch}" Content="Hide while a full-screen app is open" />
+                        </DockPanel>
+                        <Separator Style="{DynamicResource Brand.Style.Divider}" />
+                        <shell:EdgeRow Gap="12" Margin="20,8">
+                            <TextBlock Text="Move to a corner" Style="{DynamicResource Brand.Style.Text.Body}" />
+                            <app:ChoiceButton x:Name="ACorner" Label="Move to a corner" Words="Choose" />
+                        </shell:EdgeRow>
+                    </StackPanel>
+                </ContentControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="1" Style="{DynamicResource Brand.Style.FooterBar}">
+            <Button x:Name="AClose" Content="Close" Style="{DynamicResource Brand.Style.Button.Primary}" HorizontalAlignment="Right" IsDefault="True" IsCancel="True" AutomationProperties.HelpText="Closes this window." />
+        </Border>
+    </Grid>
+</Window>

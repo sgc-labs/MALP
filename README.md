@@ -7,15 +7,21 @@
 
 **MALP: Monitor for Activity, Latency and Ping.** An internet speed monitor for Windows.
 
-> Status: just started. The app is an empty window so far, and there is no download.
+> Just started: the app is an empty window so far, and there is no download.
 
-The plan is to show this PC's download and upload, the quality of its connection, outages, and a monthly data allowance, in
-plain words. It will run no speed tests. It will count what this PC already sends and receives, and send small checks of its
-own to see how well the connection answers.
+## What it will do
+
+- Show this PC's download and upload
+- Show how good the connection is, and when it was down
+- Keep track of a monthly data allowance
+
+It will run no speed tests. It will count what this PC already sends and receives, and send small checks of its own to your
+router and to your provider's first router. To find the second, it will send a few towards Cloudflare's 1.1.1.1, and one can
+get there if it is within three routers of you.
 
 ## Build and test
 
-Needs Windows, and the .NET SDK named in `global.json`. The shared library is a git submodule, so clone with it:
+On Windows, with the .NET SDK named in `global.json`:
 
 ```powershell
 git clone --recurse-submodules https://github.com/sgc-labs/MALP.git
@@ -32,8 +38,5 @@ In a clone you already have, run `git submodule update --init` first.
 
 ## Licence
 
-Free software under the GNU General Public License, version 3 or later (GPL-3.0-or-later): see [LICENSE](LICENSE). It comes
-with no warranty. The software it uses, and under which licences, is in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-
-The licence covers the code. The name MALP and its logo say who made this app: if you pass on a changed version, give it a
-name and logo of its own.
+Free software under [GPL-3.0-or-later](LICENSE), with no warranty. The software it uses is in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). If you pass on a changed version, give it a name and logo of its own.

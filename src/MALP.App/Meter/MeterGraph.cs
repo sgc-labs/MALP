@@ -52,12 +52,16 @@ internal sealed class MeterGraph : FrameworkElement
     /// <summary>The lowest plot that is drawn at all. A window being squeezed can ask for less.</summary>
     private const double LowestPlot = 6;
 
-    /// <summary>How much of a plot is empty above the highest point, at least: the scale's top is 1.15 times the peak or more (<see cref="Formats.NiceMax"/>).</summary>
-    private const double Headroom = 1 - (1 / 1.15);
+    /// <summary>What a plot loses at its foot: the line at nothing, and the gap over it.</summary>
+    private const double FootRoom = 3;
+
+    /// <summary>The scale's top is at least this many times the peak (<see cref="Formats.NiceMax"/>).</summary>
+    private const double Headroom = 1.15;
 
     private IReadOnlyList<double> _down = [];
     private IReadOnlyList<double> _up = [];
     private bool _separate;
+    private string _unit = "";
     private string _downLabel = "";
     private string _upLabel = "";
 
@@ -113,14 +117,8 @@ internal sealed class MeterGraph : FrameworkElement
         if (down.Count != up.Count) { throw new ArgumentException("As many upload figures as download ones.", nameof(up)); }
         if (down.Count == 0) { Clear(); return; }
         bool ease = _down.Count > 0 && _separate == separate && !MotionPreference.PrefersStill() && BrandMotion.IsSeen(this);
-        (_down, _up, _separate) = (down, up, separate);
-        double downPeak = Peak(down), upPeak = Peak(up);
-        (double downTop, string downMax) = ScaleOf(separate ? downPeak : Math.Max(downPeak, upPeak), unit);
-        (double upTop, string upMax) = separate ? ScaleOf(upPeak, unit) : (downTop, downMax);
-        (_downLabel, _upLabel) = separate ? ("Down " + downMax, "Up " + upMax) : (downMax, "");
-        DownCeiling = Settle(DownTopProperty, downTop, ease);
-        UpCeiling = Settle(UpTopProperty, upTop, ease);
-        AutomationProperties.SetHelpText(this, separate ? _downLabel + ". " + _upLabel : _downLabel);
+        (_down, _up, _separate, _unit) = (down, up, separate, unit);
+        Rescale(ease);
         InvalidateVisual();
     }
 
@@ -133,6 +131,20 @@ internal sealed class MeterGraph : FrameworkElement
     }
 
     /// <inheritdoc/>
+    protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
+    {
+        base.OnRenderSizeChanged(sizeInfo);
+        Rescale(ease: false);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.Property == FontSizeProperty || e.Property == FontFamilyProperty) { Rescale(ease: false); }
+    }
+
+    /// <inheritdoc/>
     protected override AutomationPeer OnCreateAutomationPeer() => new GraphPeer(this);
 
     /// <inheritdoc/>
@@ -140,8 +152,8 @@ internal sealed class MeterGraph : FrameworkElement
     {
         ArgumentNullException.ThrowIfNull(drawingContext);
         base.OnRender(drawingContext);
-        bool two = _down.Count > 0 && _separate;
-        double each = two ? (ActualHeight - PlotGap) / 2 : ActualHeight;
+        bool two = _down.Count > 0 && _separate, labelled = LabelFits;
+        double each = PlotHeight;
         if (ActualWidth <= DotRoom || each < LowestPlot) { return; }
         DpiScale dpi = VisualTreeHelper.GetDpi(this);
         bool high = HighContrast();
@@ -160,13 +172,12 @@ internal sealed class MeterGraph : FrameworkElement
         {
             double pixel = 1 / dpi.DpiScaleY, foot = Math.Floor((at.Bottom - pixel) / pixel) * pixel;
             drawingContext.DrawRectangle(BaselineBrush, null, new Rect(at.Left, foot, at.Width, pixel));
-            FormattedText? text = label.Length == 0 ? null : new(label, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(FontFamily, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), FontSize, Foreground, dpi.PixelsPerDip) { MaxTextWidth = at.Width, MaxLineCount = 1, Trimming = TextTrimming.CharacterEllipsis };
-            // the scale always leaves room above the highest point; the label takes that first, and only the rest of its height from the plot. One that would take over half the plot is left out
-            double full = foot - 1 - at.Top, taken = text is null ? 0 : Math.Max(0, (text.Height + 2 - (Headroom * full)) / (1 - Headroom));
-            if (taken > full / 2) { (text, taken) = (null, 0); }
-            Rect plot = new(at.Left, at.Top + taken, at.Width - DotRoom, full - taken);
+            Rect plot = new(at.Left, at.Top, at.Width - DotRoom, foot - 1 - at.Top);
             foreach ((IReadOnlyList<double> rates, double top, Brush? brush, bool dashed) in series) { Line(plot, foot, rates, top, brush, dashed); }
-            if (text is not null) { drawingContext.DrawText(text, at.TopLeft); }
+            if (!labelled || label.Length == 0) { return; }
+            FormattedText text = Text(label);
+            (text.MaxTextWidth, text.MaxLineCount, text.Trimming) = (at.Width, 1, TextTrimming.CharacterEllipsis);
+            drawingContext.DrawText(text, at.TopLeft);
         }
 
         void Line(Rect plot, double foot, IReadOnlyList<double> rates, double top, Brush? brush, bool dashed)
@@ -198,6 +209,32 @@ internal sealed class MeterGraph : FrameworkElement
             if (dashed) { drawingContext.DrawEllipse(SurfaceBrush, new Pen(brush, 2), points[^1], 2.5, 2.5); }
             else { drawingContext.DrawEllipse(brush, null, points[^1], 3.5, 3.5); }
         }
+    }
+
+    /// <summary>The height of a plot: all of the graph, or half of it less the gap.</summary>
+    private double PlotHeight => _down.Count > 0 && _separate ? (ActualHeight - PlotGap) / 2 : ActualHeight;
+
+    /// <summary>What a label takes at the top of a plot.</summary>
+    private double LabelRoom => Text("max").Height + 2;
+
+    /// <summary>A label that would take over half its plot is left out.</summary>
+    private bool LabelFits => LabelRoom <= (PlotHeight - FootRoom) / 2;
+
+    private FormattedText Text(string words) =>
+        new(words, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(FontFamily, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), FontSize, Foreground, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+
+    /// <summary>Chooses the scale and its label. A point always stands at its share of the scale, so room for the label comes from a higher scale, never from a lower plot.</summary>
+    private void Rescale(bool ease)
+    {
+        if (_down.Count == 0) { return; }
+        double full = PlotHeight - FootRoom, clear = LabelFits ? Math.Max(1, full / (full - LabelRoom) / Headroom) : 1;
+        double downPeak = Peak(_down) * clear, upPeak = Peak(_up) * clear;
+        (double downTop, string downMax) = ScaleOf(_separate ? downPeak : Math.Max(downPeak, upPeak), _unit);
+        (double upTop, string upMax) = _separate ? ScaleOf(upPeak, _unit) : (downTop, downMax);
+        (_downLabel, _upLabel) = _separate ? ("Down " + downMax, "Up " + upMax) : (downMax, "");
+        DownCeiling = Settle(DownTopProperty, downTop, ease);
+        UpCeiling = Settle(UpTopProperty, upTop, ease);
+        AutomationProperties.SetHelpText(this, _separate ? _downLabel + ". " + _upLabel : _downLabel);
     }
 
     private static double Peak(IReadOnlyList<double> rates) => rates.Where(double.IsFinite).DefaultIfEmpty(0).Max();

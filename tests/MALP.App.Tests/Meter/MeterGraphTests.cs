@@ -19,6 +19,8 @@ public class MeterGraphTests
     /// <summary>Scale tops, in bits a second.</summary>
     private static readonly double[] Tops = [1e6, 2e6, 5e6];
 
+    private static readonly bool[] OneScaleOrTwo = [false, true];
+
     [Fact]
     public void TheNewestFigureIsAtTheRightEdge() => Sta.Run(() =>
     {
@@ -54,11 +56,78 @@ public class MeterGraphTests
         MeterGraph graph = Graph();
         Pixels seen = Draw(graph, Flat(1e6), Flat(1e4), separate: true);
 
-        Assert.Equal(["Down " + RateUnits.Scale(1e6, RateFamily.Bits).Label, "Up " + RateUnits.Scale(1e4, RateFamily.Bits).Label], graph.ScaleLabels);
+        Assert.Equal("Down max 20 Mbps, Up max 200 kbps", string.Join(", ", graph.ScaleLabels));
         Assert.Equal(graph.ScaleLabels[0] + ". " + graph.ScaleLabels[1], AutomationProperties.GetHelpText(graph));
         Assert.True(seen.Of(IsBlue).Max(p => p.Y) < High / 2);
         Assert.True(seen.Of(IsRed).Min(p => p.Y) > High / 2);
         Assert.Equal(2, seen.Of(IsGreen).Select(p => p.Y).Distinct().Count());
+    });
+
+    /// <summary>65.5 under "max 100 Mbps" stands at 65.5% of the graph's height.</summary>
+    [Theory]
+    [InlineData(65.5, 9.3)]
+    [InlineData(80, 40)]
+    [InlineData(18, 2)]
+    [InlineData(4.4, 4)]
+    public void ALineStandsAtItsShareOfTheScale(double down, double up) => Sta.Run(() =>
+    {
+        foreach (bool separate in OneScaleOrTwo)
+        {
+            MeterGraph graph = Graph();
+            Pixels seen = Draw(graph, Flat(down * 1e6 / 8), Flat(up * 1e6 / 8), separate);
+            double[] feet = [.. seen.Of(IsGreen).Select(p => p.Y).Distinct().Order()];
+            double plot = separate ? (High - 8) / 2.0 : High;
+
+            // the top row of the line at nothing is one pixel under nothing itself, and a pixel's middle is half a pixel into it
+            Assert.InRange(feet[0] - 1.5 - Middle(seen, IsBlue), Share(down, graph.DownCeiling, plot) - 1, Share(down, graph.DownCeiling, plot) + 1);
+            Assert.InRange(feet[^1] - 1.5 - Middle(seen, IsRed), Share(up, graph.UpCeiling, plot) - 1, Share(up, graph.UpCeiling, plot) + 1);
+        }
+
+        static double Share(double megabits, double ceiling, double plot) => megabits * 1e6 / 8 / ceiling * (plot - 2);
+    });
+
+    [Fact]
+    public void TheScaleOfThePictureThatWasApproved() => Sta.Run(() =>
+    {
+        MeterGraph graph = Graph();
+        Draw(graph, Flat(65.5e6 / 8), Flat(9.3e6 / 8));
+
+        Assert.Equal(["max 100 Mbps"], graph.ScaleLabels);
+        Assert.Equal(100e6 / 8, graph.DownCeiling, 1e-3);
+    });
+
+    /// <summary>The dot at the right is on the newest point, whatever came just before it.</summary>
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(0.1)]
+    public void TheDotIsOnTheEndOfTheLine(double before) => Sta.Run(() =>
+    {
+        double[] rates = Flat(before * 1e6);
+        rates[0] = 1e6;   // the peak, so the scale is the same each time
+        rates[^1] = 5e5;
+        MeterGraph graph = Graph();
+        Pixels seen = Draw(graph, rates, Flat(0));
+
+        // right of the newest point there is only the dot
+        Point[] dot = [.. seen.Of(IsBlue).Where(p => p.X >= Wide - 3)];
+        double foot = seen.Of(IsGreen).Min(p => p.Y), middle = (dot.Min(p => p.Y) + dot.Max(p => p.Y)) / 2;
+        Assert.InRange(foot - 1.5 - middle, (5e5 / graph.DownCeiling * (High - 2)) - 1, (5e5 / graph.DownCeiling * (High - 2)) + 1);
+    });
+
+    /// <summary>The scale is chosen for the height it is drawn at, also when the figures came first or the text grew after them.</summary>
+    [Fact]
+    public void TheScaleFollowsTheRoomForItsLabel() => Sta.Run(() =>
+    {
+        double peak = 1e6 / 8 / 1.1500001;
+        MeterGraph graph = Graph();
+        graph.Show(Flat(peak), Flat(peak), "Auto-bits", separate: true);
+        Assert.Equal(1e6 / 8, graph.DownCeiling, 1e-6);   // no height yet, so no room to find
+
+        Draw(graph);
+        Assert.Equal(2e6 / 8, graph.DownCeiling, 1e-6);
+
+        graph.FontSize = 40;   // over half the plot: the label goes, and its room with it
+        Assert.Equal(1e6 / 8, graph.DownCeiling, 1e-6);
     });
 
     [Theory]

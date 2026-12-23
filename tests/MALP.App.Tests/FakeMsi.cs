@@ -99,6 +99,7 @@ public sealed class FakeMsi : IMsiTables
         {
             msi.Add("InstallExecuteSequence", "Action", action, "Sequence", sequence, "Condition", condition);
         }
-        return msi.Add(AppClose.Table, "CloseApplication", "MalpCloseOpenApp", "Target", AppClose.Target, "Condition", "", "Attributes", "40", "TerminateExitCode", "1", "Timeout", "5000");
+        return msi.Add(AppClose.Table, "CloseApplication", "MalpCloseOpenApp", "Target", AppClose.Target, "Condition", "", "Attributes", "40", "TerminateExitCode", "1", "Timeout", "5000", "Sequence", "1")
+            .Add(AppClose.Table, "CloseApplication", "MalpWaitForClosed", "Target", AppClose.Target, "Condition", "", "Attributes", "16", "TerminateExitCode", "", "Timeout", "10000", "Sequence", "2");
     }
 }

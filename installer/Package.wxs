@@ -54,10 +54,14 @@
          removal. First, as the installing person, every window of every copy on that person's desktop is asked to end its session (WM_QUERYENDSESSION, then
          WM_ENDSESSION, with ENDSESSION_CLOSEAPP), which WPF takes as Windows signing out. Then, as the system, any copy still running after up to 5 seconds, in any
          session and under any account, is ended (TerminateProcess, exit code 1), never left for a restart (RebootPrompt="no").
+         WiX does not wait for a copy it ended to be gone, and Windows Installer opened the first file while one was still ending: it asked for a restart. So a second
+         row, run after the first by the same action, waits: it sends its message to any window it can still reach, then waits up to 10 seconds for every copy to be
+         gone (WiX 7.0.1, CloseApps.cpp: SendApplicationMessage). It must never end anything itself: WiX still holds the first row's process numbers when it runs.
          Where: after RemoveExistingProducts, before RemoveFiles and InstallFiles. Nothing that writes to the install's script may come between InstallInitialize
          and RemoveExistingProducts (ICE63; Microsoft Learn, "RemoveExistingProducts action"), and the closing writes the ending step to it (WiX's util extension,
          "CloseApplication"; Puddle Jumper's installer\Package.wxs does the same). -->
-    <util:CloseApplication Id="MalpCloseOpenApp" Target="MALP.App.exe" EndSessionMessage="yes" RebootPrompt="no" TerminateProcess="1" Timeout="5" />
+    <util:CloseApplication Id="MalpCloseOpenApp" Target="MALP.App.exe" EndSessionMessage="yes" RebootPrompt="no" TerminateProcess="1" Timeout="5" Sequence="1" />
+    <util:CloseApplication Id="MalpWaitForClosed" Target="MALP.App.exe" ElevatedEndSessionMessage="yes" RebootPrompt="no" Timeout="10" Sequence="2" />
     <InstallExecuteSequence>
       <Custom Action="override Wix4CloseApplications_$(sys.BUILDARCHSHORT)" After="RemoveExistingProducts" />
     </InstallExecuteSequence>

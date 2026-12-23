@@ -338,6 +338,17 @@ public sealed class MalpPackTests : IDisposable
         { "another program closed", m => m.Set("Wix4CloseApplication", "CloseApplication", "MalpCloseOpenApp", "Target", "Other.exe"), "Wix4" },
         { "the app's window asked to close", m => m.Set("Wix4CloseApplication", "CloseApplication", "MalpCloseOpenApp", "Attributes", "41"), "Wix4" },
         { "no ending of a copy that stays open", m => m.Set("Wix4CloseApplication", "CloseApplication", "MalpCloseOpenApp", "Attributes", "8"), "Wix4" },
+        { "no waiting for the ended copy to be gone", m => m.Set("Wix4CloseApplication", "CloseApplication", "MalpWaitForClosed", "Attributes", "0"), "does not wait" },
+        { "no second row", m => m.Without("Wix4CloseApplication", "CloseApplication", "MalpWaitForClosed"), "has 1 rows" },
+        { "a third row", m => m.Add("Wix4CloseApplication", "CloseApplication", "Third", "Target", "Other.exe", "Attributes", "32", "Sequence", "3"), "has 3 rows" },
+        { "the waiting for another program", m => m.Set("Wix4CloseApplication", "CloseApplication", "MalpWaitForClosed", "Target", "Other.exe"), "does not wait" },
+        { "the waiting for a moment only", m => m.Set("Wix4CloseApplication", "CloseApplication", "MalpWaitForClosed", "Timeout", "1"), "does not wait" },
+        { "the waiting row ends programs too", m => m.Set("Wix4CloseApplication", "CloseApplication", "MalpWaitForClosed", "Attributes", "48"), "does not wait" },
+        { "the waiting row with no place", m => m.Set("Wix4CloseApplication", "CloseApplication", "MalpWaitForClosed", "Sequence", ""), "in a set order" },
+        { "the closing sets a property", m => m.Set("Wix4CloseApplication", "CloseApplication", "MalpCloseOpenApp", "Property", "RUNNING"), "sets a property" },
+        { "the waiting only sometimes", m => m.Set("Wix4CloseApplication", "CloseApplication", "MalpWaitForClosed", "Condition", "REINSTALL"), "does not wait" },
+        { "the waiting before the ending", m => m.Set("Wix4CloseApplication", "CloseApplication", "MalpWaitForClosed", "Sequence", "0"), "Wix4" },
+        { "no order between the two", m => m.Set("Wix4CloseApplication", "CloseApplication", "MalpWaitForClosed", "Sequence", "1"), "in a set order" },
     };
 
     [Theory]

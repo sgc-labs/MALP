@@ -19,19 +19,19 @@ internal static class Menus
     public static ContextMenu ForMeter(bool shown, Action switchMeter, Action settings, Action about, Action close)
     {
         ContextMenu menu = Make("MALP");
-        _ = Add(menu, shown ? "Hide the meter" : "Show the meter", switchMeter);
-        _ = Add(menu, "Settings", settings);
-        _ = Add(menu, "About MALP", about);
+        Add(menu, shown ? "Hide the meter" : "Show the meter", switchMeter);
+        Add(menu, "Settings", settings);
+        Add(menu, "About MALP", about);
         Separator line = new();
         line.SetResourceReference(FrameworkElement.StyleProperty, "Brand.Style.MenuSeparator");
         _ = menu.Items.Add(line);
-        _ = Add(menu, "Close MALP", close);
+        Add(menu, "Close MALP", close);
         return menu;
     }
 
     /// <summary>An empty menu.</summary>
     /// <param name="name">What a screen reader calls it.</param>
-    public static ContextMenu Make(string name)
+    private static ContextMenu Make(string name)
     {
         ContextMenu menu = new();
         BrandWindow.Prepare(menu);
@@ -42,13 +42,12 @@ internal static class Menus
     }
 
     /// <summary>Adds an item that says <paramref name="words"/> as they are.</summary>
-    public static MenuItem Add(ContextMenu menu, string words, Action chosen)
+    private static void Add(ContextMenu menu, string words, Action chosen)
     {
         MenuItem item = new() { Header = words.Replace("_", "__", StringComparison.Ordinal) };   // one underscore would mark an access key
         AutomationProperties.SetName(item, words);
         item.SetResourceReference(FrameworkElement.StyleProperty, "Brand.Style.MenuItem");
         item.Click += (_, _) => chosen();
         _ = menu.Items.Add(item);
-        return item;
     }
 }

@@ -138,7 +138,7 @@ public sealed class SettingsWindowTests : IDisposable
     {
         using Open open = new(_folder);
         Choose(open.Window.ACorner, "Top right");
-        Assert.Equal((Corner.TopRight, 0, "Choose"), (open.Moved, open.Changes, open.Window.ACorner.Words));
+        Assert.Equal((ScreenSpot.TopRight, 0, "Choose"), (open.Moved, open.Changes, open.Window.ACorner.Words));
     });
 
     [Fact]
@@ -187,16 +187,19 @@ public sealed class SettingsWindowTests : IDisposable
         ChoiceButton button = open.Window.AUnit;
         _ = button.Focus();
         _ = Looks.Press(open.Window, Key.Down);
-        MenuItem[] items = [.. button.Menu!.Items.OfType<MenuItem>()];
+        MenuItem[] items = [.. button.ContextMenu!.Items.OfType<MenuItem>()];
         Assert.Equal(button.Choices().Select(static c => (c.Words, c.Chosen == true)), items.Select(static item => ((string)item.Header, item.IsChecked)));
         items[^1].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
         Assert.Equal(("KB/s", "KB/s"), (open.Settings.Unit, button.Words));
 
-        button.Menu.IsOpen = false;
-        Assert.True(Sta.Until(() => button.Menu is null));
-        open.Window.ACorner.Open();
-        Assert.All(open.Window.ACorner.Menu!.Items.OfType<MenuItem>(), static item => Assert.False(item.IsCheckable));
-        open.Window.ACorner.Menu.IsOpen = false;
+        button.ContextMenu.IsOpen = false;
+        _ = open.Window.ACorner.Focus();
+        _ = Looks.Press(open.Window, Key.Down);
+        ContextMenu corners = open.Window.ACorner.ContextMenu!;
+        Assert.True(corners.IsOpen);
+        Assert.Equal(4, corners.Items.Count);
+        Assert.All(corners.Items.OfType<MenuItem>(), static item => Assert.False(item.IsChecked));
+        corners.IsOpen = false;
     });
 
     [Fact]
@@ -232,10 +235,10 @@ public sealed class SettingsWindowTests : IDisposable
         IExpandCollapseProvider opens = (IExpandCollapseProvider)peer.GetPattern(PatternInterface.ExpandCollapse);
         Assert.Equal(("Units, Automatic in bits", "Small b is bits, capital B is bytes. 1 byte is 8 bits.", System.Windows.Automation.ExpandCollapseState.Collapsed), (peer.GetName(), peer.GetHelpText(), opens.ExpandCollapseState));
         opens.Expand();
-        Assert.True(Sta.Until(() => button.Menu is { IsOpen: true }));
+        Assert.True(Sta.Until(() => button.ContextMenu.IsOpen));
         Assert.Equal(System.Windows.Automation.ExpandCollapseState.Expanded, opens.ExpandCollapseState);
         opens.Collapse();
-        Assert.True(Sta.Until(() => button.Menu is null));
+        Assert.True(Sta.Until(() => !button.ContextMenu.IsOpen));
     });
 
     /// <summary>A small window to glance through: what it may say is counted.</summary>
@@ -285,7 +288,7 @@ public sealed class SettingsWindowTests : IDisposable
 
         public int Changes { get; private set; }
 
-        public Corner? Moved { get; private set; }
+        public ScreenSpot? Moved { get; private set; }
 
         public void Dispose()
         {

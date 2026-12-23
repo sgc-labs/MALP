@@ -37,7 +37,7 @@ internal sealed partial class MeterWindow : Window, IMeterView
     private string _widestUnit = "";
     private bool _stale, _shownOnce;
     private int _fade;
-    private Corner? _corner;
+    private ScreenSpot? _corner;
     private IDisposable? _seen;
 
     /// <summary>The meter, empty until a face comes.</summary>
@@ -56,7 +56,7 @@ internal sealed partial class MeterWindow : Window, IMeterView
         LayOutText();
         RefreshLook();
         Paint();
-        SizeChanged += (_, _) => Dispatcher.BeginInvoke(() => Corners.KeepInside(Handle), DispatcherPriority.Loaded);   // one at an edge grows past it
+        SizeChanged += (_, _) => Dispatcher.BeginInvoke(() => WindowCorner.KeepInside(this), DispatcherPriority.Loaded);   // one at an edge grows past it
         Deactivated += (_, _) => Dispatcher.BeginInvoke(() => LeftFront?.Invoke());   // the window in front is known only after this
     }
 
@@ -174,15 +174,11 @@ internal sealed partial class MeterWindow : Window, IMeterView
     }
 
     /// <summary>Moves the meter to a corner of the screen it is on. One that has not been shown yet has no size, and goes there when it is.</summary>
-    public void MoveTo(Corner corner)
+    public void MoveTo(ScreenSpot corner)
     {
-        if (_shownOnce) { Place(corner); } else { _corner = corner; }
-    }
-
-    private void Place(Corner corner)
-    {
+        if (!_shownOnce) { _corner = corner; return; }
         UpdateLayout();
-        Corners.Move(Handle, System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleX, corner);
+        WindowCorner.Send(this, corner);
     }
 
     /// <inheritdoc/>
@@ -217,7 +213,7 @@ internal sealed partial class MeterWindow : Window, IMeterView
         if (e.ButtonState != MouseButtonState.Pressed) { return; }
         try { DragMove(); }
         catch (InvalidOperationException) { }   // the button came up in between
-        Corners.KeepInside(Handle);
+        WindowCorner.KeepInside(this);
     }
 
     /// <inheritdoc/>
@@ -249,15 +245,16 @@ internal sealed partial class MeterWindow : Window, IMeterView
         WindowStartupLocation = WindowStartupLocation.Manual;
         if (placed && _corner is null)
         {
-            Corners.KeepInside(Handle);   // the screens may have changed while it was hidden
+            WindowCorner.KeepInside(this);   // the screens may have changed while it was hidden
             return;
         }
-        if (!placed)
+        UpdateLayout();
+        if (placed) { WindowCorner.Send(this, _corner!.Value); }
+        else
         {
             HadNoPlace = _corner is null;
-            Corners.ToMainScreen(Handle);
+            WindowCorner.SendOnMainScreen(this, _corner ?? ScreenSpot.BottomRight);
         }
-        Place(_corner ?? Corner.BottomRight);
         _corner = null;
     }
 

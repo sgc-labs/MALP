@@ -157,7 +157,7 @@ internal sealed class MeterApp : IDisposable
     }
 
     /// <summary>The screens or the taskbar changed.</summary>
-    public void KeepInView() => Corners.KeepInside(Window.Handle);
+    public void KeepInView() => WindowCorner.KeepInside(Window);
 
     /// <summary>One reading, on the window's thread.</summary>
     internal void Take(MeterReading reading)

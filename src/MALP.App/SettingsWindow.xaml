@@ -5,7 +5,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:Sgc.Shell;assembly=Sgc.Shell"
         xmlns:d="clr-namespace:Sgc.Shell.Design;assembly=Sgc.Shell"
-        xmlns:app="clr-namespace:MALP.App"
         Title="MALP settings" Width="512" SizeToContent="Height" MinWidth="460" MinHeight="360"
         Style="{DynamicResource Brand.Style.Window}"
         WindowStartupLocation="CenterScreen" ResizeMode="CanResize"
@@ -42,12 +41,12 @@
                     <StackPanel>
                         <shell:EdgeRow Gap="12" Margin="20,8">
                             <TextBlock Text="Network adapter" Style="{DynamicResource Brand.Style.Text.Body}" />
-                            <app:ChoiceButton x:Name="AAdapter" Label="Network adapter" />
+                            <d:ChoiceButton x:Name="AAdapter" Label="Network adapter" />
                         </shell:EdgeRow>
                         <Separator Style="{DynamicResource Brand.Style.Divider}" />
                         <shell:EdgeRow Gap="12" Margin="20,8">
                             <TextBlock Text="Units" Style="{DynamicResource Brand.Style.Text.Body}" />
-                            <app:ChoiceButton x:Name="AUnit" Label="Units" AutomationProperties.HelpText="{Binding Text, ElementName=AUnitNote}" />
+                            <d:ChoiceButton x:Name="AUnit" Label="Units" AutomationProperties.HelpText="{Binding Text, ElementName=AUnitNote}" />
                         </shell:EdgeRow>
                         <TextBlock x:Name="AUnitNote" Text="Small b is bits, capital B is bytes. 1 byte is 8 bits." Style="{DynamicResource Brand.Style.Text.Secondary}" Margin="20,0,20,12" />
                         <Separator Style="{DynamicResource Brand.Style.Divider}" />
@@ -60,7 +59,7 @@
                     <StackPanel>
                         <shell:EdgeRow Gap="12" Margin="20,8">
                             <TextBlock Text="Flash if speed stays above" Style="{DynamicResource Brand.Style.Text.Body}" />
-                            <app:ChoiceButton x:Name="AAlert" Label="Flash if speed stays above" />
+                            <d:ChoiceButton x:Name="AAlert" Label="Flash if speed stays above" />
                         </shell:EdgeRow>
                         <StackPanel x:Name="ACustomRow" Visibility="Collapsed">
                             <shell:EdgeRow Gap="12" Margin="20,0,20,8">
@@ -93,7 +92,7 @@
                         <Separator Style="{DynamicResource Brand.Style.Divider}" />
                         <shell:EdgeRow Gap="12" Margin="20,8">
                             <TextBlock Text="Move to a corner" Style="{DynamicResource Brand.Style.Text.Body}" />
-                            <app:ChoiceButton x:Name="ACorner" Label="Move to a corner" Words="Choose" />
+                            <d:ChoiceButton x:Name="ACorner" Label="Move to a corner" Words="Choose" />
                         </shell:EdgeRow>
                     </StackPanel>
                 </ContentControl>

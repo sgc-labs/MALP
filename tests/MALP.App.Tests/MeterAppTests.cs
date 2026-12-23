@@ -43,8 +43,7 @@ public sealed class MeterAppTests : IDisposable
         Looks.Settle(malp.App.Window);
 
         ScreenArea work = WindowsScreens.WorkArea(malp.App.Window.Handle)!.Value, area = WindowsScreens.AreaOf(malp.App.Window.Handle)!.Value;
-        int gap = (int)Math.Round(Corners.Gap * System.Windows.Media.VisualTreeHelper.GetDpi(malp.App.Window).DpiScaleX);
-        Assert.Equal((work.Right - gap, work.Bottom - gap), (area.Right, area.Bottom));
+        Assert.Equal((work.Right, work.Bottom), (area.Right, area.Bottom));
     });
 
     [Fact]
@@ -55,7 +54,7 @@ public sealed class MeterAppTests : IDisposable
         {
             malp.App.Start();
             Looks.Settle(malp.App.Window);
-            malp.App.Window.MoveTo(Corner.TopLeft);
+            malp.App.Window.MoveTo(ScreenSpot.TopLeft);
             left = WindowsScreens.AreaOf(malp.App.Window.Handle)!.Value;
 
             Choose(malp.App.MakeMenu(malp.App.Close), "Hide the meter");
@@ -288,8 +287,7 @@ public sealed class MeterAppTests : IDisposable
         Looks.Settle(malp.App.Window);
 
         ScreenArea work = WindowsScreens.WorkArea(malp.App.Window.Handle)!.Value, area = WindowsScreens.AreaOf(malp.App.Window.Handle)!.Value;
-        int gap = (int)Math.Round(Corners.Gap * System.Windows.Media.VisualTreeHelper.GetDpi(malp.App.Window).DpiScaleX);
-        Assert.Equal((work.Right - gap, work.Top + gap), (area.Right, area.Top));
+        Assert.Equal((work.Right, work.Top), (area.Right, area.Top));
     });
 
     [Fact]
@@ -422,7 +420,7 @@ public sealed class MeterAppTests : IDisposable
         {
             first.App.Start();
             Looks.Settle(first.App.Window);
-            first.App.Window.MoveTo(Corner.TopLeft);
+            first.App.Window.MoveTo(ScreenSpot.TopLeft);
         }
         using Running next = new(_folder);
         next.App.Start();
@@ -442,7 +440,7 @@ public sealed class MeterAppTests : IDisposable
         {
             first.App.Start();
             Looks.Settle(first.App.Window);
-            first.App.Window.MoveTo(Enum.Parse<Corner>(corner));
+            first.App.Window.MoveTo(Enum.Parse<ScreenSpot>(corner));
             left = WindowsScreens.AreaOf(first.App.Window.Handle)!.Value;
         }
         for (int start = 0; start < 2; start++)
@@ -490,7 +488,7 @@ public sealed class MeterAppTests : IDisposable
             Window window = name == "Settings" ? malp.App.Settings! : malp.App.About!;
             Looks.Settle(window);
             nint handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
-            if (leave) { Corners.Move(handle, 1, Corner.BottomRight); }
+            if (leave) { WindowCorner.Send(window, ScreenSpot.BottomRight); }
             ScreenArea area = WindowsScreens.AreaOf(handle)!.Value;
             window.Close();
             return area;

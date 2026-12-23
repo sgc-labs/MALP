@@ -38,7 +38,7 @@ internal sealed partial class SettingsWindow : Window
     /// <param name="adapters">The adapters that are up.</param>
     /// <param name="changed">Told after each change, to put it into effect.</param>
     /// <param name="moveTo">Moves the meter to a corner of its screen.</param>
-    public SettingsWindow(MeterSettings settings, Func<IReadOnlyList<Adapter>> adapters, Action changed, Action<Corner> moveTo)
+    public SettingsWindow(MeterSettings settings, Func<IReadOnlyList<Adapter>> adapters, Action changed, Action<ScreenSpot> moveTo)
     {
         (_settings, _adapters, _changed) = (settings, adapters, changed);
         BrandWindow.Prepare(this);
@@ -53,10 +53,10 @@ internal sealed partial class SettingsWindow : Window
         AAlert.Choices = AlertChoices;
         ACorner.Choices = () =>
         [
-            new("Top left", null, () => moveTo(Corner.TopLeft)),
-            new("Top right", null, () => moveTo(Corner.TopRight)),
-            new("Bottom left", null, () => moveTo(Corner.BottomLeft)),
-            new("Bottom right", null, () => moveTo(Corner.BottomRight)),
+            new("Top left", null, () => moveTo(ScreenSpot.TopLeft)),
+            new("Top right", null, () => moveTo(ScreenSpot.TopRight)),
+            new("Bottom left", null, () => moveTo(ScreenSpot.BottomLeft)),
+            new("Bottom right", null, () => moveTo(ScreenSpot.BottomRight)),
         ];
         Fill();
         FillCustom();

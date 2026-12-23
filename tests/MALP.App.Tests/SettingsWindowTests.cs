@@ -253,6 +253,7 @@ public sealed class SettingsWindowTests : IDisposable
     });
 
     [Fact]
+    [Trait(Pictures.Trait, Pictures.Drawn)]
     public void ThePicturesAreDrawn() => Pictures.Draw("settings", ["plain", "all"], (state, mode, draw) =>
     {
         using Open open = new(_folder, settings => (settings.KeepOnTop, settings.AlertBytesPerSecond, settings.SeparateScales) = (state == "all", state == "all" ? 5e6 : 0, state == "all"), mode);

@@ -134,6 +134,7 @@ public sealed class AboutWindowTests : IDisposable
     });
 
     [Fact]
+    [Trait(Pictures.Trait, Pictures.Drawn)]
     public void ThePicturesAreDrawn() => Pictures.Draw("about", ["plain", "all"], (state, mode, draw) =>
     {
         using Open open = new(_folder, mode);

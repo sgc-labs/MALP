@@ -510,6 +510,7 @@ public sealed class MeterAppTests : IDisposable
     });
 
     [Fact]
+    [Trait(Pictures.Trait, Pictures.Drawn)]
     public void TheWelcomeIsDrawn() => Pictures.Draw("welcome", ["note", "note-moved"], static (state, mode, draw) =>
     {
         ConfirmWindow note = ConfirmWindow.Notice("MALP", MeterApp.WelcomeTitle, state == "note" ? MeterApp.WelcomeText : MeterApp.WelcomeTextMoved, null);

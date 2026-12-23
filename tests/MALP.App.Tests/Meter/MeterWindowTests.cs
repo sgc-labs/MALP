@@ -260,39 +260,20 @@ public class MeterWindowTests
         Assert.Equal(40, MeterSampler.HistoryLength * MeterSampler.Interval.TotalSeconds);
     });
 
-    /// <summary>Draws the meter in each look for a person to see, when MALP_DESIGN_OUT names a folder.</summary>
     [Fact]
-    public void ThePicturesAreDrawn()
+    [Trait(Pictures.Trait, Pictures.Drawn)]
+    public void ThePicturesAreDrawn() => Pictures.Draw("meter", ["live", "separate", "checking", "not-connected", "alert"], static (state, mode, draw) =>
     {
-        if (Environment.GetEnvironmentVariable("MALP_DESIGN_OUT") is not { Length: > 0 } folder) { return; }
-        _ = Directory.CreateDirectory(folder);
-        foreach (BrandMode mode in Enum.GetValues<BrandMode>())
+        using Shown meter = new(mode);
+        meter.Window.Show(state switch
         {
-            foreach ((int text, double scale) in ((int, double)[])[(100, 1), (100, 1.5), (225, 1)])
-            {
-                Sta.Run(() =>
-                {
-                    using IDisposable size = TextScale.Force(text);
-                    using Shown meter = new(mode);
-                    foreach (string state in (string[])["live", "separate", "checking", "not-connected", "alert"])
-                    {
-                        meter.Window.Show(state switch
-                        {
-                            "checking" => new MeterFace(null, Nothing, Nothing, Auto, false),
-                            "not-connected" => new MeterFace(Reading(0, 0) with { Connected = false }, Nothing, Nothing, Auto, false),
-                            _ => Waves(state == "separate"),
-                        });
-                        meter.Window.FlashEdge.Opacity = state == "alert" ? 0.9 : 0;
-                        _ = meter.Size();
-                        BitmapSource picture = Looks.Picture(meter.Window, scale, mode == BrandMode.Light ? Color.FromRgb(0xF3, 0xF3, 0xF3) : mode == BrandMode.Dark ? Color.FromRgb(0x20, 0x20, 0x20) : Colors.Black);
-                        PngBitmapEncoder png = new() { Frames = { BitmapFrame.Create(picture) } };
-                        using FileStream file = File.Create(System.IO.Path.Combine(folder, $"meter-{state}-{mode}-{scale * 100}-text{text}.png".ToLowerInvariant()));
-                        png.Save(file);
-                    }
-                });
-            }
-        }
-    }
+            "checking" => new MeterFace(null, Nothing, Nothing, Auto, false),
+            "not-connected" => new MeterFace(Reading(0, 0) with { Connected = false }, Nothing, Nothing, Auto, false),
+            _ => Waves(state == "separate"),
+        });
+        meter.Window.FlashEdge.Opacity = state == "alert" ? 0.9 : 0;
+        draw(meter.Window);
+    });
 
     private static MeterReading Reading(double down, double up, string name = "Ethernet") =>
         new("one", name, true, down, up, 4.82e9, 3.61e8, [.. Enumerable.Repeat(down, MeterSampler.HistoryLength)], [.. Enumerable.Repeat(up, MeterSampler.HistoryLength)]);

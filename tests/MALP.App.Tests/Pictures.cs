@@ -38,7 +38,7 @@ internal static class Pictures
             {
                 foreach (string state in states)
                 {
-                    Save($"{name}-{state}-{mode}-{scale * 100}-text{text}", save =>
+                    Save($"{name}-{state}{(text > 100 ? "-225" : "")}-{Look(mode)}{(scale > 1 ? "-150" : "")}", save =>
                     {
                         using IDisposable size = TextScale.Force(text), contrast = Contrast.Force(mode == BrandMode.HighContrast);
                         using IDisposable still = MotionPreference.Force(true);   // what fades in is drawn once it is all there
@@ -48,6 +48,9 @@ internal static class Pictures
             }
         }
     }
+
+    /// <summary>What the look is called in a file's name: the audit tells the pictures of one state apart by it.</summary>
+    private static string Look(BrandMode mode) => mode == BrandMode.HighContrast ? "high-contrast" : mode.ToString();
 
     /// <summary>Has a picture drawn and writes it, or does nothing when no folder is named.</summary>
     /// <param name="name">What the file is called.</param>

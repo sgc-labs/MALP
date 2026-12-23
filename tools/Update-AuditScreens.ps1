@@ -43,7 +43,7 @@ $index = @(
     '# Rendered pictures', '',
     'High contrast is drawn with a stand-in for Windows'' "High contrast black" theme.', '',
     '## The app', '',
-    'Drawn from the real windows, menu and icon. Each name says what it is, its state, the look, the display scale (100 or 150%) and Windows'' text size (100 or 225%). An icon-* sheet has the icon at 16, 20, 24 and 32 pixels, each with a copy six times as large.', '',
+    'Drawn from the real windows, menu and icon. Each name says what it is, its state and the look. A name ending in -150 is at 150% scaling, any other at 100%. -225 is 225% text size. An icon-* sheet has the icon at 16, 20, 24 and 32 pixels, each with a copy six times as large.', '',
     ($app | ForEach-Object { "- $_" }), '',
     '## The setup window', '',
     'Drawn from the .NET Framework 4.8 build the setup program ships. A name ending in -150 is at 150% scaling, any other at 100%. -225 is 225% text size, and -open has Learn more open.', '',

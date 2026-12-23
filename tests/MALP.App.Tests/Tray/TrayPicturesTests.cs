@@ -39,14 +39,14 @@ public sealed class TrayPicturesTests
     [Theory]
     [InlineData("dark")]
     [InlineData("light")]
-    [InlineData("highcontrast")]
+    [InlineData("high-contrast")]
     public void TheIconIsDrawn(string taskbar)
     {
         foreach (string state in (string[])["connected", "not-connected"])
         {
             Pictures.Save($"icon-{state}-{taskbar}", save =>
             {
-                TrayLook look = new(taskbar == "light", taskbar == "highcontrast", Colors.White, Colors.Black, 16);
+                TrayLook look = new(taskbar == "light", taskbar == "high-contrast", Colors.White, Colors.Black, 16);
                 DrawingVisual sheet = new();
                 RenderOptions.SetBitmapScalingMode(sheet, BitmapScalingMode.NearestNeighbor);
                 double left = 8;

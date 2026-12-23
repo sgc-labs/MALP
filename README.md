@@ -15,7 +15,8 @@
 - Flashes when the speed stays above a level you set
 - Stays on top if you want it to, and steps aside for full-screen apps
 
-It runs no speed tests: it counts what this PC already sends and receives, and sends nothing itself.
+It runs no speed tests and sends nothing itself. It counts what already passes your network adapter, copying on your home
+network included.
 What it keeps on your PC is in [PRIVACY.md](PRIVACY.md).
 
 ## What it will do

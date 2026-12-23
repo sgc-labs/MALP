@@ -15,12 +15,18 @@ It does not check for new versions. A web page opens, in your browser, only when
 | Your settings, with Windows' identifier for the network adapter if you chose one | `settings.json` in `AppData\Roaming\MALP` |
 | Problems the app met, about 0.5 MB at most. An entry can hold a file path, and your Windows user name can be part of one | `errors.log` and `errors.log.old`, the same folder |
 | Where you last left its windows | `windows.json` in `AppData\Local\SGC Labs\MALP` |
+| A log of each run of the setup program | your temporary files |
 
 Speeds and totals are never written to disk: they are kept in memory and go when MALP closes.
 
 ## Removing it
 
-There is no installer yet. Close MALP, then delete its program folder and the two folders above.
+If you installed MALP, remove it in Windows' list of apps. If you built it yourself, close it and delete its program folder.
+
+This stays, for each account that opened MALP. You can delete it:
+
+- `AppData\Roaming\MALP`: your settings and the problems the app met.
+- `AppData\Local\SGC Labs\MALP`: where you left its windows. This one goes too when you remove MALP yourself, but not when an IT tool or an administrator prompt does it.
 
 ## Not checked
 

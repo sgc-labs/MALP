@@ -1,0 +1,67 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- MALP's setup program: the window inside the setup .exe (installer\Bundle.wxs), the family's setup window (sgc-shared's Sgc.Setup) with MALP's name, mark and
+       words. Burn, WiX's engine, starts it; it never runs on its own. It links WixToolset.BootstrapperApplicationApi (MS-RL), so every source file compiled into it
+       carries the GPLv3 section 7 permission (MalpSetupWordingTests). -->
+  <!-- Built twice from one source, as Puddle Jumper's is. The setup program ships the .NET Framework 4.8 build, which Windows 10 1903 and later and Windows 11 have
+       built in, so the setup program carries no .NET of its own: a 64-bit program (WiX's 64-bit mbanative.dll beside it), framework-dependent on the
+       Windows-installed .NET Framework. The .NET 11 build is what the tests (MALP.App.Tests) run against. -->
+  <PropertyGroup>
+    <!-- Directory.Build.props names one framework; a project with two names none, or MSBuild builds only that one -->
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>net11.0-windows;net48</TargetFrameworks>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyTitle>MALP setup</AssemblyTitle>
+    <ApplicationIcon>..\..\assets\logo-malp\MALP.ico</ApplicationIcon>
+    <ApplicationManifest>$(SgcRoot)src\app.manifest</ApplicationManifest>
+    <StartupHookSupport>false</StartupHookSupport>
+    <!-- WiX v7's packages refuse to build until the Open Source Maintenance Fee EULA is accepted: it was, on 9 Dec 2026 (sgc-shared's
+         src/Sgc.Setup/Sgc.Setup.csproj says more) -->
+    <AcceptEula>wix7</AcceptEula>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net48'">
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PlatformTarget>x64</PlatformTarget>
+    <SelfContained>false</SelfContained>
+  </PropertyGroup>
+
+  <!-- the two of Release.Publish.props' rules that a 4.8 publish takes too: no symbols of a library beside it, and no language folders but English's
+       (MalpPack checks the files: ReleaseInspector.InspectWindowRuntime) -->
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net48' And '$(ReleasePublish)' == 'true'">
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <!-- the family's few newer calls, for 4.8 only (sgc-shared's Sgc.Shell compiles the same file) -->
+    <Compile Include="$(SgcRoot)src\Sgc.Shell\Compat\Net48.cs" Link="Compat\Net48.cs" />
+    <!-- Named here, not left to the SDK, which adds it only on a PC with no .NET Framework 4.8 targeting pack: every PC then builds against the same reference assemblies. -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(SgcRoot)src\Sgc.Setup\Sgc.Setup.csproj" />
+    <ProjectReference Include="$(SgcRoot)src\Sgc.Shell\Sgc.Shell.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- the mark in the band is the app's own -->
+    <Compile Include="..\MALP.App\MalpMark.cs" Link="MalpMark.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MALP.App.Tests" />
+  </ItemGroup>
+
+  <!-- The 4.8 build's configuration file is the family's (sgc-shared's src\Sgc.SetupProgram.props): it names .NET Framework 4 and no sku, so on a PC with an
+       older .NET Framework 4 the program starts and the family's own check stops it, where a sku would have .NET show its own message, which waits for an
+       answer even in a quiet run. The props fail the build on a sku; this project names no AppConfig and has no App.config (MalpSetupNet48Tests). -->
+  <Import Project="$(SgcRoot)src\Sgc.SetupProgram.props" />
+
+  <!-- The .NET 11 build, if ever published, is published as the app is (Release.Publish.props). The 4.8 build is not self-contained: it is published to a
+       folder as built, with no symbols (-p:ReleasePublish=true, Directory.Build.props), and WiX's API library and mbanative.dll as files beside it. -->
+  <Import Project="$(SgcRoot)src\Release.Publish.props" Condition="'$(TargetFramework)' != 'net48'" />
+
+</Project>

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Packs MALP's publish folder into its one download, MALPSetup-<version>.exe: it builds the MSI (installer\MALP.Package.wixproj), publishes the
+       setup window (src\MALP.Setup) and builds the setup program around both (installer\MALP.Bundle.wixproj), with WiX 7.0.1 as the projects pin it.
+       Then it reads the setup program back with WiX's own tool and checks what is in it, without installing anything.
+       A developer tool: it is never shipped. Program.cs says how to run it; docs\packaging-malp.md says what to do around it. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>MalpPack</RootNamespace>
+    <AssemblyName>MalpPack</AssemblyName>
+  </PropertyGroup>
+
+</Project>

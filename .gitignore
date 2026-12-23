@@ -18,6 +18,18 @@
 
 !/tools/
 /tools/*
+!/tools/New-Release.ps1
+!/tools/Update-AuditScreens.ps1
+!/tools/MalpPack/
+!/tools/MalpPack/**
+
+# the setup program's sources (docs/packaging-malp.md); what they build goes to dist/
+!/installer/
+/installer/*
+!/installer/Package.wxs
+!/installer/Bundle.wxs
+!/installer/MALP.Package.wixproj
+!/installer/MALP.Bundle.wixproj
 
 !/tests/
 /tests/*

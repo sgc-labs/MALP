@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The tests of MALP's own program (issue sgc-labs/Chappaai#208): what it builds and says about itself, its assets, its settings and its meter. -->
+  <!-- The tests of MALP's own program (issue sgc-labs/Chappaai#208): what it builds and says about itself, its assets, its settings, its meter, its setup program and the tool that packs it. -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>
     <UseWPF>true</UseWPF>
@@ -21,6 +21,9 @@
   <ItemGroup>
     <ProjectReference Include="$(SgcRoot)tests\Sgc.TestSupport\Sgc.TestSupport.csproj" />
     <ProjectReference Include="..\..\src\MALP.App\MALP.App.csproj" />
+    <ProjectReference Include="..\..\tools\MalpPack\MalpPack.csproj" />
+    <!-- under a name of its own: it has a MalpMark too -->
+    <ProjectReference Include="..\..\src\MALP.Setup\MALP.Setup.csproj" Aliases="setup" />
   </ItemGroup>
 
 </Project>

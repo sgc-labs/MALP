@@ -1,0 +1,28 @@
+{
+  "displayName": "MALP",
+  "version": { "file": "Directory.Build.props", "pattern": "<Version>([^<]+)</Version>" },
+  "vms": [ "PJTEST10", "PJTEST" ],
+  "setupProcess": "^(MALP\\.Setup|MALPSetup)",
+  "window": {
+    "install": [ "APrimary=^Install$", "ASecondary=^Close$" ],
+    "repair": [ "APrimary=^Repair$", "ASecondary=^Close$" ],
+    "update": [ "APrimary=^Update$", "ASecondary=^Close$" ],
+    "remove": [ "ADanger=^Remove MALP", "ASecondary=^Remove$", "APrimary=^Close$" ],
+    "removeFromApps": [ "ASecondary=^Remove$", "APrimary=^Close$" ]
+  },
+  "app": { "program": "C:\\Program Files\\MALP\\MALP.App.exe", "startSeconds": 10, "openBefore": true, "otherSession": true },
+  "owns": {
+    "paths": [
+      "C:\\Program Files\\MALP",
+      "C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\MALP.lnk",
+      "C:\\Users\\Public\\Desktop\\MALP.lnk"
+    ],
+    "userPaths": [ "AppData\\Local\\SGC Labs\\MALP" ],
+    "registry": [ "HKEY_LOCAL_MACHINE\\SOFTWARE\\SGC Labs\\MALP" ],
+    "runValuePattern": "MALP",
+    "namePattern": "MALP",
+    "processPathPattern": "MALP",
+    "packageCachePattern": "MALP",
+    "upgradeCodes": [ "{9FAF4236-6A27-4205-8107-721997FD74D0}" ]
+  }
+}

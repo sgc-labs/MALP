@@ -1,0 +1,22 @@
+<Project Sdk="WixToolset.Sdk/7.0.1">
+
+  <!-- MALP's setup .exe: Bundle.wxs, around the MSI, with the setup program. Built by tools\MalpPack (pack) after the MSI:
+         dotnet build installer\MALP.Bundle.wixproj -c Release -p:MalpVersion=0.9.0 -p:MalpMsi=<the MSI> -p:MalpSetup=<setup program's publish folder> -->
+  <PropertyGroup>
+    <AcceptEula>wix7</AcceptEula>
+    <OutputType>Bundle</OutputType>
+    <OutputName>MALPSetup-$(MalpVersion)</OutputName>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefineConstants>Version=$(MalpVersion);Msi=$(MalpMsi);Setup=$(MalpSetup);Icon=$(MSBuildThisFileDirectory)..\assets\logo-malp\MALP.ico</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Bundle.wxs" />
+  </ItemGroup>
+
+  <Target Name="MalpNeedsItsFacts" BeforeTargets="Build">
+    <Error Condition="'$(MalpVersion)' == '' Or '$(MalpMsi)' == '' Or '$(MalpSetup)' == ''" Text="Give -p:MalpVersion, -p:MalpMsi and -p:MalpSetup (tools\MalpPack pack does)." />
+  </Target>
+
+</Project>

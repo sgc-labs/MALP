@@ -1,0 +1,32 @@
+<Project Sdk="WixToolset.Sdk/7.0.1">
+
+  <!-- MALP's MSI: Package.wxs, from the publish folder. Built by tools\MalpPack (pack), which gives it the version and the folder:
+         dotnet build installer\MALP.Package.wixproj -c Release -p:MalpVersion=0.9.0 -p:MalpPublish=<publish folder> -->
+  <PropertyGroup>
+    <!-- the Open Source Maintenance Fee EULA, accepted on 9 Dec 2026 (sgc-shared's src/Sgc.Setup/Sgc.Setup.csproj) -->
+    <AcceptEula>wix7</AcceptEula>
+    <OutputName>MALP-$(MalpVersion)</OutputName>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefineConstants>Version=$(MalpVersion);Publish=$(MalpPublish)</DefineConstants>
+    <!-- WiX's own checks of the package (ICEs) run as part of the build -->
+    <SuppressValidation>false</SuppressValidation>
+    <!-- ICE57 reads the Start menu folder as per-user data whatever the package is: in this per-machine package (ALLUSERS=1) it is the All Users Start menu, and
+         the shortcut's key path is HKMU, HKLM here (Package.wxs). It is the one rule left out, for that one reason. -->
+    <SuppressIces>ICE57</SuppressIces>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Package.wxs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- WiX's own util extension, the same release and licence as the toolset: its CloseApplication closes an open copy of the app before files are replaced -->
+    <PackageReference Include="WixToolset.Util.wixext" Version="7.0.1" />
+  </ItemGroup>
+
+  <Target Name="MalpNeedsItsFacts" BeforeTargets="Build">
+    <Error Condition="'$(MalpVersion)' == '' Or '$(MalpPublish)' == ''" Text="Give -p:MalpVersion and -p:MalpPublish (tools\MalpPack pack does)." />
+  </Target>
+
+</Project>

@@ -42,4 +42,19 @@
     <ApplicationManifest>$(SgcRoot)src\app.manifest</ApplicationManifest>
   </PropertyGroup>
 
+  <!-- what the setup program carries: dotnet publish -c Release -p:ReleasePublish=true (docs\packaging-malp.md). A plain build is as it was -->
+  <Import Project="$(SgcRoot)src\Release.Publish.props" />
+
+  <!-- THIRD-PARTY-NOTICES.md says the licences of what is inside .NET go with it: the runtime pack the program was published with has them -->
+  <Target Name="MalpDotNetNotices" AfterTargets="Publish" Condition="'$(ReleasePublish)' == 'true'">
+    <ItemGroup>
+      <_MalpNetPack Include="@(ResolvedRuntimePack)" Condition="'%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.NETCore.App'" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_MalpNetPackDir>@(_MalpNetPack->'%(PackageDirectory)')</_MalpNetPackDir>
+    </PropertyGroup>
+    <Error Condition="'$(_MalpNetPackDir)' == '' Or !Exists('$(_MalpNetPackDir)\THIRD-PARTY-NOTICES.TXT')" Text=".NET's own notices were not found in the runtime pack ($(_MalpNetPackDir)), so .NET cannot be shipped with them." />
+    <Copy SourceFiles="$(_MalpNetPackDir)\THIRD-PARTY-NOTICES.TXT" DestinationFiles="$([MSBuild]::EnsureTrailingSlash('$(PublishDir)'))THIRD-PARTY-NOTICES-dotnet.txt" />
+  </Target>
+
 </Project>

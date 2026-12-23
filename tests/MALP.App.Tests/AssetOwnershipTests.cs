@@ -11,7 +11,7 @@ namespace MALP.App.Tests;
 public sealed class AssetOwnershipTests
 {
     // the folders that belong to this app; the one place that says which asset folder is whose
-    private static readonly string[] Owners = ["src/MALP.App", "tests/MALP.App.Tests"];
+    private static readonly string[] Owners = ["src/MALP.App", "src/MALP.Setup", "tools/MalpPack", "tests/MALP.App.Tests"];
 
     [Fact]
     public void ProjectsOnlyNameTheirOwnAppsAssets() => AssetOwnershipRules.AssertProjectsOnlyNameTheirOwnAppsAssets("malp", Owners);

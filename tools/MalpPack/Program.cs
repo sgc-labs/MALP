@@ -1,0 +1,212 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 SGC Labs contributors
+using System.Diagnostics;
+using System.Text;
+
+namespace MalpPack;
+
+/// <summary>
+/// <c>dotnet run -c Release --project tools\MalpPack -- pack [--version 0.9.0] [--publish &lt;folder&gt;] [--out &lt;folder&gt;] [--work &lt;folder&gt;]</c>
+/// <para>
+/// Builds MALP's setup program from the publish folder (docs\packaging-malp.md): the per-machine MSI (<c>installer\Package.wxs</c>), the family's setup
+/// window (src\MALP.Setup) and the setup program that carries both (<c>installer\Bundle.wxs</c>, WiX's Burn), with the WiX the projects pin. It puts only
+/// the setup program in the output folder, then reads it back with WiX's own tool and checks what is inside without installing it. <c>inspect</c> does
+/// only the last part. Exit code: 0 done and as designed, 1 the command line was wrong, 2 refused before building or something in the release is not
+/// as designed. It installs nothing.
+/// </para>
+/// </summary>
+public static class Program
+{
+    private static readonly TimeSpan StepLimit = TimeSpan.FromMinutes(15);
+
+    /// <summary>The program's entry.</summary>
+    public static int Main(string[] args)
+    {
+        if (args.Length == 0 || args[0] is not ("pack" or "inspect")) { return Usage("Say pack or inspect."); }
+        string command = args[0];
+        string? version = null, publish = null, output = null, work = null;
+        for (int i = 1; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--version" when i + 1 < args.Length: version = args[++i]; break;
+                case "--publish" when i + 1 < args.Length: publish = args[++i]; break;
+                case "--out" when i + 1 < args.Length: output = args[++i]; break;
+                case "--work" when i + 1 < args.Length: work = args[++i]; break;
+                default: return Usage($"Not understood: {args[i]}");
+            }
+        }
+        string? root = FindRoot();
+        if (root is null) { return Usage("No solution (*.sln) was found above the current folder: run this from inside the repository."); }
+        try { version ??= PackPlan.VersionFromProps(File.ReadAllText(Path.Combine(root, "Directory.Build.props"))); }
+        catch (System.Xml.XmlException e) { return Usage($"Directory.Build.props is not valid XML ({e.Message}): fix it or give --version."); }
+        if (version is null) { return Usage("The version is not in Directory.Build.props: give --version."); }
+        string dist = Path.Combine(root, "dist", PackFacts.FolderName);
+        PackRequest request = new(version, Path.GetFullPath(publish ?? Path.Combine(dist, "publish")), Path.GetFullPath(output ?? Path.Combine(dist, "releases")),
+            Path.GetFullPath(work ?? Path.Combine(dist, "pack-work")), root);
+        return command == "pack" ? Pack(request) : Inspect(request, compare: false);   // a setup program already made: no publish to compare with
+    }
+
+    private static int Pack(PackRequest request)
+    {
+        IReadOnlyList<string> problems = PackPlan.Problems(request);
+        if (problems.Count > 0)
+        {
+            foreach (string p in problems) { Console.Error.WriteLine("Not packed: " + p); }
+            return 2;
+        }
+        if (Directory.Exists(request.WorkDir)) { Directory.Delete(request.WorkDir, recursive: true); }
+        Directory.CreateDirectory(request.WorkDir);
+        File.WriteAllText(Path.Combine(request.WorkDir, PackPlan.WorkMarker), "MalpPack's work folder: emptied at each pack.");
+        foreach (PackStep step in PackPlan.Steps(request))
+        {
+            Console.WriteLine($"Building {step.What}.");
+            int exit = Run(DotnetExe(), step.Arguments, request.RepoRoot, echo: true).Exit;
+            if (exit != 0)
+            {
+                Console.Error.WriteLine($"Not packed: building {step.What} ended with code {exit}.");
+                return 2;
+            }
+        }
+        string built = Path.Combine(PackPlan.BundleDir(request), PackFacts.SetupName(request.Version));
+        if (!File.Exists(built))
+        {
+            Console.Error.WriteLine($"Not packed: the build made no {PackFacts.SetupName(request.Version)}.");
+            return 2;
+        }
+        // the builds took minutes and read the publish folder: what was looked at before them is looked at again, before anything is put out
+        IReadOnlyList<string> since = PackPlan.PublishProblems(request);
+        if (since.Count > 0)
+        {
+            foreach (string p in since) { Console.Error.WriteLine("Not packed (the publish folder changed while building): " + p); }
+            return 2;
+        }
+        return PackPlan.PutOut(request, built, () => Inspect(request, compare: true), Console.Out);
+    }
+
+    private static int Inspect(PackRequest request, bool compare)
+    {
+        Inspection result;
+        try
+        {
+            result = ReleaseInspector.Inspect(request.OutputDir, request.Version, PackPlan.ReadBackDir(request), ReadBack, path => new WindowsInstallerTables(path),
+                compare ? request.PublishDir : null, compare ? TakeOutFiles : null);
+        }
+        catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException or System.Xml.XmlException or BadImageFormatException or System.Reflection.TargetInvocationException or System.Runtime.InteropServices.COMException)
+        {
+            // a table or a file that could not be read is not one with nothing in it: the release is not passed
+            Console.Error.WriteLine("Problem: the release could not be looked at: " + (e is System.Reflection.TargetInvocationException { InnerException: { } inner } ? inner.Message : e.Message));
+            return 2;
+        }
+        foreach (string line in result.Report) { Console.WriteLine(line); }
+        foreach (string problem in result.Problems) { Console.Error.WriteLine("Problem: " + problem); }
+        Console.WriteLine(result.Problems.Count == 0 ? "The release is as the design needs." : $"{result.Problems.Count} problem(s) found.");
+        return result.Problems.Count == 0 ? 0 : 2;
+    }
+
+    /// <summary>
+    /// Takes an MSI's files out into a folder with Windows Installer's administrative extraction (<c>msiexec /a</c>): it installs nothing and needs no
+    /// administrator rights. The problem, or null.
+    /// </summary>
+    private static string? TakeOutFiles(string msi, string into)
+    {
+        ProcessStartInfo start = new(Path.Combine(Environment.SystemDirectory, "msiexec.exe"))
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            Arguments = $"/a \"{msi}\" /qn TARGETDIR=\"{into}\"",   // msiexec reads its own command line: PROPERTY="value", not a quoted whole
+        };
+        using Process process = Process.Start(start) ?? throw new InvalidOperationException("msiexec did not start.");
+        if (!PackPlan.WaitOrKill(process, StepLimit)) { return $"msiexec /a did not finish in {StepLimit.TotalMinutes:0} minutes and was stopped."; }
+        return process.ExitCode == 0 ? null : $"msiexec /a ended with code {process.ExitCode}.";
+    }
+
+    /// <summary>Takes the setup program apart with WiX's own tool, the version the projects pin: the problem, or null.</summary>
+    private static string? ReadBack(string setup, string into)
+    {
+        string? wix = WixTool.Find(Environment.GetEnvironmentVariable("NUGET_PACKAGES"), Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), File.Exists);
+        if (wix is null) { return $"WiX {PackFacts.WixVersion}'s command line is not in the NuGet packages folder: build the installer projects first (they restore it)."; }
+        (int exit, string output) = Run(wix, WixTool.ReadBackArguments(setup, into), into, echo: false);
+        return exit == 0 ? null : $"wix burn extract ended with code {exit}: {output.Trim()}";
+    }
+
+    private static (int Exit, string Output) Run(string exe, IReadOnlyList<string> args, string folder, bool echo)
+    {
+        ProcessStartInfo start = new(exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = folder };
+        foreach (string a in args) { start.ArgumentList.Add(a); }
+        start.Environment["DOTNET_NOLOGO"] = "1";
+        start.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
+        StringBuilder captured = new();
+        object gate = new();
+        void Take(string? line)
+        {
+            if (line is null) { return; }
+            lock (gate)
+            {
+                _ = captured.AppendLine(line);
+                if (echo) { Console.WriteLine(line); }
+            }
+        }
+        using Process process = Process.Start(start) ?? throw new InvalidOperationException($"{Path.GetFileName(exe)} did not start.");
+        process.OutputDataReceived += (_, e) => Take(e.Data);
+        process.ErrorDataReceived += (_, e) => Take(e.Data);
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+        if (!process.WaitForExit(StepLimit))
+        {
+            process.Kill(entireProcessTree: true);
+            return (-1, captured.ToString());
+        }
+        process.WaitForExit();   // the output handlers are finished after this
+        return (process.ExitCode, captured.ToString());
+    }
+
+    /// <summary>The .NET command line this was started from, else the user-level SDK the routine check uses, else the one on the path.</summary>
+    private static string DotnetExe()
+    {
+        string? host = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH");
+        if (host is not null && File.Exists(host)) { return host; }
+        string user = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "dotnet", "dotnet.exe");
+        return File.Exists(user) ? user : "dotnet";
+    }
+
+    private static string? FindRoot()
+    {
+        for (DirectoryInfo? d = new(Directory.GetCurrentDirectory()); d is not null; d = d.Parent)
+        {
+            if (d.EnumerateFiles("*.sln").Any()) { return d.FullName; }
+        }
+        return null;
+    }
+
+    private static int Usage(string problem)
+    {
+        Console.Error.WriteLine(problem);
+        Console.Error.WriteLine("MalpPack pack|inspect [--version 0.9.0] [--publish <publish folder>] [--out <release folder>] [--work <work folder>]");
+        return 1;
+    }
+}
+
+/// <summary>WiX's own command line, as the installer projects restored it: used only to read a built setup program back.</summary>
+public static class WixTool
+{
+    /// <summary>
+    /// wix.exe of the pinned version in the NuGet packages folder (<paramref name="nugetPackages"/> when set, else <c>.nuget\packages</c> in
+    /// <paramref name="userProfile"/>, NuGet's own default), or null. The 64-bit one, for the .NET Framework WiX's command line runs on.
+    /// </summary>
+    public static string? Find(string? nugetPackages, string userProfile, Func<string, bool> exists)
+    {
+        ArgumentNullException.ThrowIfNull(userProfile);
+        ArgumentNullException.ThrowIfNull(exists);
+        string packages = string.IsNullOrEmpty(nugetPackages) ? Path.Combine(userProfile, ".nuget", "packages") : nugetPackages;
+        string wix = Path.Combine(packages, "wixtoolset.sdk", PackFacts.WixVersion, "tools", "net472", "x64", "wix.exe");
+        return exists(wix) ? wix : null;
+    }
+
+    /// <summary>
+    /// <c>wix burn extract</c>: the setup window and Burn's manifest into <see cref="ReleaseInspector.ReadBackWindowFolder"/>, the MSI into
+    /// <see cref="ReleaseInspector.ReadBackPackageFolder"/>. WiX v7 asks for its licence to be accepted on every run.
+    /// </summary>
+    public static IReadOnlyList<string> ReadBackArguments(string setup, string into) =>
+        ["burn", "extract", setup, "-o", into, "-oba", Path.Combine(into, ReleaseInspector.ReadBackWindowFolder), "-acceptEula", "wix7"];
+}

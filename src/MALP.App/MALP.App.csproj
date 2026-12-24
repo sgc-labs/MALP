@@ -33,6 +33,8 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
+    <!-- not -p:Version=: that renames the shared library's projects too, which the lock file names with their version -->
+    <Version Condition="'$(MalpVersion)' != ''">$(MalpVersion)</Version>
     <AssemblyTitle>MALP</AssemblyTitle>
     <Product>MALP</Product>
     <ApplicationIcon>../../assets/logo-malp/MALP.ico</ApplicationIcon>

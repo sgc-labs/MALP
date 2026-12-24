@@ -40,6 +40,17 @@ dotnet build MALP.sln -c Release -warnaserror
 
 In a clone you already have, run `git submodule update --init` first.
 
+Package versions are locked: the build on GitHub stops if a restore would take anything `packages.lock.json` does not list.
+After changing a package, or the SDK version in `global.json`, here or in the shared library, refresh the lock files and
+commit them with the change:
+
+```powershell
+dotnet restore MALP.sln --force-evaluate
+```
+```powershell
+dotnet restore installer\MALP.Package.wixproj --force-evaluate
+```
+
 `tests\check.ps1` runs the checks. It looks for the SDK in `%LOCALAPPDATA%\Microsoft\dotnet`, where an install for your
 account only puts it:
 

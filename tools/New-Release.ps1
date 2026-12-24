@@ -8,7 +8,7 @@ Builds MALP's setup program: publishes the app into an emptied folder, then pack
 1. Looks at dist\MALP\releases before anything is built: setup programs an earlier run left there are removed, anything else
    stops the script (a release is packed into a folder with nothing older in it, so nothing older is published by mistake).
 2. Empties dist\MALP\publish and publishes src\MALP.App into it with the release layout (-p:ReleasePublish=true), with the
-   version of this release (-p:Version=, from -Version or Directory.Build.props).
+   version of this release (-p:MalpVersion=, from -Version or Directory.Build.props).
 3. Runs tools\MalpPack: it builds the MSI, the setup window and the setup program, puts only the setup program in
    dist\MALP\releases, then reads it back and checks it without installing anything.
 
@@ -93,12 +93,12 @@ $dotnet = Find-Dotnet
 
 # the version of this release: the app, the setup window and the MSI must all carry it, and MalpPack refuses a publish built as another
 $versionArgs = @()
-if ($Version) { $versionArgs = @("-p:Version=$Version") }
+if ($Version) { $versionArgs = @("-p:MalpVersion=$Version") }
 
 if (Test-Path -LiteralPath $publish) { Remove-Item -LiteralPath $publish -Recurse -Force }
 
 Write-Host 'Publishing MALP.'
-Invoke-Native 'The publish' $dotnet (@('publish', (Join-Path $root 'src\MALP.App\MALP.App.csproj'), '-c', 'Release', '-p:ReleasePublish=true') + $versionArgs + @(
+Invoke-Native 'The publish' $dotnet (@('publish', (Join-Path $root 'src\MALP.App\MALP.App.csproj'), '-c', 'Release', '-p:ReleasePublish=true', '-p:RestoreLockedMode=true') + $versionArgs + @(
     '-p:UseArtifactsOutput=true', "-p:ArtifactsPath=$(Join-Path $dist 'artifacts')", '-o', $publish))
 
 $pack = @('run', '-c', 'Release', '--project', (Join-Path $root 'tools\MalpPack\MalpPack.csproj'), '--', 'pack', '--publish', $publish)

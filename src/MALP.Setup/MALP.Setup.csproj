@@ -12,6 +12,8 @@
     <TargetFrameworks>net11.0-windows;net48</TargetFrameworks>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
+    <!-- not -p:Version=: that renames the shared library's projects too, which the lock file names with their version -->
+    <Version Condition="'$(MalpVersion)' != ''">$(MalpVersion)</Version>
     <AssemblyTitle>MALP setup</AssemblyTitle>
     <ApplicationIcon>..\..\assets\logo-malp\MALP.ico</ApplicationIcon>
     <ApplicationManifest>$(SgcRoot)src\app.manifest</ApplicationManifest>

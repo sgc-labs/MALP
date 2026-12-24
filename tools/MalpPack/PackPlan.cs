@@ -242,13 +242,13 @@ public static partial class PackPlan
             new PackStep($"the MSI, {PackFacts.MsiName(request.Version)}",
             [
                 "build", Path.Combine(root, PackFacts.PackageProject), "-c", "Release", "--nologo", "--disable-build-servers", "--no-incremental",
-                "-p:BaseIntermediateOutputPath=" + IntermediateDir(request, "msi"),
+                "-p:BaseIntermediateOutputPath=" + IntermediateDir(request, "msi"), "-p:RestoreLockedMode=true",
                 "-p:MalpVersion=" + request.Version, "-p:MalpPublish=" + request.PublishDir, "-o", MsiDir(request),
             ]),
             new PackStep($"the setup window, {PackFacts.SetupWindow}",
             [
-                "publish", Path.Combine(root, PackFacts.SetupWindowProject), "-c", "Release", "-f", PackFacts.SetupWindowFramework, "--nologo", "--disable-build-servers",
-                "-p:ReleasePublish=true", "-p:Version=" + request.Version, "-p:UseArtifactsOutput=true", "-p:ArtifactsPath=" + Path.Combine(request.WorkDir, "artifacts"), "-o", SetupWindowDir(request),
+                "publish", Path.Combine(root, PackFacts.SetupWindowProject), "-c", "Release", "-f", PackFacts.SetupWindowFramework, "--nologo", "--disable-build-servers", "-p:RestoreLockedMode=true",
+                "-p:ReleasePublish=true", "-p:MalpVersion=" + request.Version, "-p:UseArtifactsOutput=true", "-p:ArtifactsPath=" + Path.Combine(request.WorkDir, "artifacts"), "-o", SetupWindowDir(request),
             ]),
             new PackStep($"the setup program, {PackFacts.SetupName(request.Version)}",
             [

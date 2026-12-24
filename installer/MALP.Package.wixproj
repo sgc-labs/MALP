@@ -14,6 +14,10 @@
     <!-- ICE57 reads the Start menu folder as per-user data whatever the package is: in this per-machine package (ALLUSERS=1) it is the All Users Start menu, and
          the shortcut's key path is HKMU, HKLM here (Package.wxs). It is the one rule left out, for that one reason. -->
     <SuppressIces>ICE57</SuppressIces>
+    <!-- named for this project, because the two WiX projects share a folder; NuGet cannot lock the WiX SDK itself -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <NuGetLockFilePath>$(MSBuildProjectDirectory)\packages.MALP.Package.lock.json</NuGetLockFilePath>
+    <RestoreLockedMode Condition="'$(GITHUB_ACTIONS)' == 'true' And '$(DEPENDABOT)' != 'true'">true</RestoreLockedMode>
   </PropertyGroup>
 
   <ItemGroup>

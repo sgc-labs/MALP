@@ -44,4 +44,20 @@
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
+  <!-- locked on GitHub, so a changed package stops the build; Dependabot must be free to rewrite the lock files -->
+  <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj' And '$(GITHUB_ACTIONS)' == 'true' And '$(DEPENDABOT)' != 'true'">
+    <RestoreLockedMode>true</RestoreLockedMode>
+  </PropertyGroup>
+  <!-- a plain restore must take what a publish takes, or the publish rewrites the lock file -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'MALP.App'">
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+  </PropertyGroup>
+  <!-- the same for the setup window; its 4.8 build has no such analyzer -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'MALP.Setup' And '$(TargetFramework)' != 'net48'">
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+  </PropertyGroup>
 </Project>

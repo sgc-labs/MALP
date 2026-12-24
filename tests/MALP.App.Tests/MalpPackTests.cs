@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 SGC Labs contributors
 using System.IO;
+using System.Text.Json;
 using System.Xml.Linq;
 using MalpPack;
 
@@ -255,9 +256,63 @@ public sealed class MalpPackTests : IDisposable
         Assert.Contains("-p:MalpSetup=" + PackPlan.SetupWindowDir(request), steps[2].Arguments);
         Assert.Contains("-p:ReleasePublish=true", steps[1].Arguments);
         // the setup window is stamped with the version of the pack: the read-back refuses a window built as another (the default 0.9.0 of Directory.Build.props)
-        Assert.Contains("-p:Version=" + request.Version, steps[1].Arguments);
+        Assert.Contains("-p:MalpVersion=" + request.Version, steps[1].Arguments);
+        foreach (PackStep step in steps) { Assert.DoesNotContain(step.Arguments, a => a.StartsWith("-p:Version=", StringComparison.Ordinal)); }   // it would rename the library's projects, which the lock files name
+        foreach (PackStep step in steps.Take(2)) { Assert.Contains("-p:RestoreLockedMode=true", step.Arguments); }   // the two that take packages
         Assert.Contains(PackFacts.SetupWindowFramework, steps[1].Arguments);
         Assert.Equal("net48", PackFacts.SetupWindowFramework);
+    }
+
+    [Theory]
+    [InlineData("src/MALP.App/MALP.App.csproj")]
+    [InlineData("src/MALP.Setup/MALP.Setup.csproj")]
+    public void AProgramThatShipsTakesTheVersionOfThePack(string path)
+    {
+        XElement version = XDocument.Load(Repo.File(path)).Descendants("Version").Single();
+        Assert.Equal("$(MalpVersion)", version.Value);
+        Assert.Equal("'$(MalpVersion)' != ''", (string?)version.Attribute("Condition"));
+    }
+
+    [Fact]
+    public void EveryProjectsPackagesAreLocked()
+    {
+        XElement props = XDocument.Load(Repo.File("Directory.Build.props")).Root!;
+        Assert.Equal("'$(MSBuildProjectExtension)' == '.csproj'", (string?)props.Descendants("RestorePackagesWithLockFile").Single().Parent!.Attribute("Condition"));
+        Assert.Contains("'$(GITHUB_ACTIONS)' == 'true'", (string?)props.Descendants("RestoreLockedMode").Single().Parent!.Attribute("Condition"), StringComparison.Ordinal);
+        foreach (string project in new[] { "src/MALP.App", "src/MALP.Setup", "tests/MALP.App.Tests", "tools/MalpPack" })
+        {
+            foreach (JsonProperty p in Locked(project + "/packages.lock.json"))
+            {
+                if (p.Value.GetProperty("type").GetString() != "Project") { Assert.NotEmpty(p.Value.GetProperty("contentHash").GetString()!); }
+            }
+        }
+    }
+
+    [Fact]
+    public void TheMsisPackageIsLockedByItsHash()
+    {
+        XElement project = XDocument.Load(Repo.File(PackFacts.PackageProject)).Root!;
+        const string Name = "packages.MALP.Package.lock.json";
+        Assert.Equal("$(MSBuildProjectDirectory)\\" + Name, project.Descendants("NuGetLockFilePath").Single().Value);
+        Assert.Equal("true", project.Descendants("RestorePackagesWithLockFile").Single().Value);
+        JsonProperty[] packages = Locked("installer/" + Name);
+        Assert.All(packages, p => Assert.NotEmpty(p.Value.GetProperty("contentHash").GetString()!));
+        XElement[] named = [.. project.Descendants("PackageReference")];
+        Assert.NotEmpty(named);
+        Assert.Equal(named.Select(p => (string)p.Attribute("Include")! + " " + (string)p.Attribute("Version")!),
+            packages.Where(p => p.Value.GetProperty("type").GetString() == "Direct").Select(p => p.Name + " " + p.Value.GetProperty("resolved").GetString()));
+        Assert.Empty(XDocument.Load(Repo.File(PackFacts.BundleProject)).Descendants("PackageReference"));   // one that is added needs a lock file too
+    }
+
+    private static JsonProperty[] Locked(string path) =>
+        [.. JsonElement.Parse(File.ReadAllText(Repo.File(path))).GetProperty("dependencies").EnumerateObject().SelectMany(t => t.Value.EnumerateObject())];
+
+    [Fact]
+    public void PackagesComeFromNuGetOrgAlone()
+    {
+        XElement config = XDocument.Load(Repo.File("nuget.config")).Root!;
+        foreach (string part in new[] { "packageSources", "disabledPackageSources", "packageSourceMapping", "fallbackPackageFolders" }) { Assert.Equal("clear", config.Element(part)!.Elements().First().Name.LocalName); }
+        Assert.Equal("https://api.nuget.org/v3/index.json", (string?)Assert.Single(config.Descendants("add")).Attribute("value"));
     }
 
     [Fact]
@@ -777,7 +832,8 @@ public sealed class MalpPackTests : IDisposable
         int check = script.IndexOf("The releases folder holds more than", StringComparison.Ordinal);
         int publish = script.IndexOf("Publishing MALP.", StringComparison.Ordinal);
         Assert.InRange(check, 1, publish - 1);
-        Assert.Contains("\"-p:Version=$Version\"", script, StringComparison.Ordinal);
+        Assert.Contains("\"-p:MalpVersion=$Version\"", script, StringComparison.Ordinal);
+        Assert.Contains("'-p:RestoreLockedMode=true'", script[publish..], StringComparison.Ordinal);
         Assert.Contains("'--version', $Version", script, StringComparison.Ordinal);
         // both publish commands carry the version: the app's, from the script, and the setup window's, from the plan (TheThreeCommandsBuild...)
         Assert.Contains("$versionArgs", script[publish..], StringComparison.Ordinal);

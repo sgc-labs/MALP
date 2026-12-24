@@ -4,6 +4,7 @@
 !/.gitignore
 !/.gitattributes
 !/.editorconfig
+!/nuget.config
 !/docs/
 !/docs/
 !/.github/
@@ -29,6 +30,7 @@
 !/installer/Package.wxs
 !/installer/Bundle.wxs
 !/installer/MALP.Package.wixproj
+!/installer/packages.MALP.Package.lock.json
 !/installer/MALP.Bundle.wixproj
 
 !/tests/

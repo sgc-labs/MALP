@@ -11,10 +11,13 @@ updates:
       actions:
         patterns: ["*"]
   # the .NET projects' packages (issue sgc-labs/Chappaai#40), grouped so related updates arrive together
+  # a new version is proposed only a week after it was published; security updates do not wait
   - package-ecosystem: "nuget"
     directory: "/"
     schedule:
       interval: "monthly"
+    cooldown:
+      default-days: 7
     groups:
       test-tools:
         patterns: ["xunit*", "Microsoft.NET.Test.Sdk", "coverlet*"]

@@ -51,6 +51,10 @@
   <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj' And '$(GITHUB_ACTIONS)' == 'true' And '$(DEPENDABOT)' != 'true'">
     <RestoreLockedMode>true</RestoreLockedMode>
   </PropertyGroup>
+  <!-- it needs the packages .NET itself supplies, which the lock files leave out -->
+  <PropertyGroup Condition="'$(DEPENDABOT)' == 'true'">
+    <RestoreForceEvaluate>true</RestoreForceEvaluate>
+  </PropertyGroup>
   <!-- a plain restore must take what a publish takes, or the publish rewrites the lock file -->
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'MALP.App'">
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>

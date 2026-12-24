@@ -279,6 +279,8 @@ public sealed class MalpPackTests : IDisposable
         XElement props = XDocument.Load(Repo.File("Directory.Build.props")).Root!;
         Assert.Equal("'$(MSBuildProjectExtension)' == '.csproj'", (string?)props.Descendants("RestorePackagesWithLockFile").Single().Parent!.Attribute("Condition"));
         Assert.Contains("'$(GITHUB_ACTIONS)' == 'true'", (string?)props.Descendants("RestoreLockedMode").Single().Parent!.Attribute("Condition"), StringComparison.Ordinal);
+        // it switches the lock off
+        Assert.Equal("'$(DEPENDABOT)' == 'true'", (string?)props.Descendants("RestoreForceEvaluate").Single().Parent!.Attribute("Condition"));
         foreach (string project in new[] { "src/MALP.App", "src/MALP.Setup", "tests/MALP.App.Tests", "tools/MalpPack" })
         {
             foreach (JsonProperty p in Locked(project + "/packages.lock.json"))
